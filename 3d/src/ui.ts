@@ -22,7 +22,7 @@ export function makeUi(world: World) {
   const power = $('power'), toast = $('toast'), back = $('back'), veil = $('veil'), end = $('end'), copy = $('copy');
   const put: Record<string, string> = {
     name: STORY.name, asklabel: STORY.ask, search: STORY.search, kenya: STORY.kenya, routerline: STORY.routerLine, power: STORY.turnOff,
-    print: STORY.print, page: STORY.pages[0], portline: STORY.portLine, sea: STORY.sea, sealine: STORY.seaLine,
+    print: STORY.print, page: STORY.firstPage, portline: STORY.portLine, sea: STORY.sea, sealine: STORY.seaLine,
     rackline: STORY.rackLine, serverline: STORY.serverLine, code: STORY.code.join('\n'), run: STORY.run, found: `${STORY.sql.join(' ')} ${STORY.found}`,
     dbline: STORY.dbLine, work: STORY.link, thats: `${STORY.yeah} ${STORY.thatsMe}`, full: STORY.fullName, elabel: STORY.emailLabel, mail: LINKS.email,
     copy: STORY.copy, again: STORY.askAgain, skip: SKIP, hintword: HINT, toasttext: STORY.switchedOff, back: STORY.turnItOn,
@@ -35,7 +35,7 @@ export function makeUi(world: World) {
   tell();
   setInterval(tell, 20000);
 
-  let on = true, trip!: Trip, selfTyping = true, touched = false, hover = false, blink = true;
+  let on = true, trip!: Trip, selfTyping = true, paper = STORY.firstPage, touched = false, hover = false, blink = true;
 
   /* ---- the search page on the monitor ---- */
   let stale = true, page: 'ask' | 'answer' = 'ask', photo: HTMLImageElement | undefined, photoAsked = 0;
@@ -125,10 +125,7 @@ export function makeUi(world: World) {
     setPower(true);
     if (!power.hidden) power.focus({ preventScroll: true });
   });
-  $('print').addEventListener('click', () => {
-    if (world.part.act.print?.() === false) return;
-    setTimeout(() => { $('page').textContent = room.printer.text; }, 800);
-  });
+  $('print').addEventListener('click', () => { world.part.act.print?.(); });
   $('run').addEventListener('click', () => { world.part.act.run?.(); $('console').textContent = STORY.ran; });
   copy.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(LINKS.email); copy.textContent = STORY.copied; } catch { copy.textContent = STORY.hold; }
@@ -225,6 +222,7 @@ export function makeUi(world: World) {
       const inRoom = part === room, home = inRoom && t >= BACK;
       if (home !== (page === 'answer')) { page = home ? 'answer' : 'ask'; stale = true; }
       if (stale && inRoom) drawScreen();
+      if (paper !== room.printer.text) $('page').textContent = paper = room.printer.text;
       const asking = inRoom && t < 0.3;
       show(form, asking);
       if (asking) { lay(q, inputCorners, camera); lay(search, buttonCorners, camera); }

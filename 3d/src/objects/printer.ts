@@ -4,7 +4,7 @@ import { makeEyes } from '../shared/eyes';
 import { label } from '../shared/label';
 import { ground, M } from '../shared/materials';
 import { add, bake, live, merge, rbox } from '../shared/shapes';
-import { COLOR, sentences, STORY } from '../story';
+import { COLOR, rows, STORY } from '../story';
 import { makeButton } from './button';
 import { CABINET } from './shelf';
 
@@ -13,6 +13,22 @@ export const PRINTER = { x: 27.5, y: CABINET.top + 0.1 + H / 2, z: -5.5 };
 export const PRINTER_IN = new Vector3(PRINTER.x - W / 2 - 0.3, PRINTER.y - 0.5, PRINTER.z);
 export const PRINTER_OUT = new Vector3(PRINTER.x + W / 2 + 0.3, PRINTER.y - 0.5, PRINTER.z);
 const FEED = 2.3; // seconds for one page
+
+/** Deals the jokes in a random order. Each comes once before any comes again,
+    and never twice in a row. `n` is the number of pages printed so far. */
+export function makeDeck(all: string[]) {
+  let deck: string[] = [], last = '';
+  return (n: number) => {
+    if (!deck.length) {
+      deck = [...all];
+      for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+    }
+    // the page that counts waits until there is something to count
+    const i = Math.max(0, deck.findIndex((p) => p !== last && (n >= 5 || !p.includes('{n}'))));
+    [last] = deck.splice(i, 1);
+    return last.replace('{n}', String(n));
+  };
+}
 
 export function makePrinter() {
   const g = new Group(), front = D / 2;
@@ -36,8 +52,14 @@ export function makePrinter() {
   g.add(button.group);
 
   // the paper: it rises from the slot and bends back as it grows
-  const words = (page: string) => sentences(page, 17);
-  const sheet = label({ lines: words(STORY.pages[0]), w: PW, h: PH, size: 0.43, row: 0.56, weight: 600, back: '#fffdf6' });
+  // rows of about the same length, so no word is left alone and none touches the holes
+  const words = (page: string) => page.split(/(?<=[.?!]) /).flatMap((l) => {
+    let most = 17;
+    const n = rows(l, most).length;
+    while (rows(l, most - 1).length === n && rows(l, most - 1).every((r) => r.length < most)) most--;
+    return rows(l, most);
+  });
+  const sheet = label({ lines: words(STORY.firstPage), w: PW, h: PH, size: 0.43, row: 0.56, weight: 600, back: '#fffdf6' });
   const holes = () => {
     const c = sheet.ctx;
     c.fillStyle = '#dccba6';
@@ -67,14 +89,24 @@ export function makePrinter() {
   g.add(paper);
   bake(g);
 
-  let page = 0, fed = 0, flying = 0, next = false;
+  const joke = makeDeck(STORY.jokes);
+  let page = STORY.firstPage, text = page, printed = 0, fed = 0, flying = 0, next = false;
+  const load = (p: string) => {
+    if (p === page) return;
+    page = p;
+    sheet.draw(words(page));
+    holes();
+    sheet.map.needsUpdate = true;
+  };
   return {
     group: g, button: button.group,
-    get busy() { return next || flying > 0 || (fed > 0 && fed < 1); },
+    get busy() { return next || flying > 0 || fed < 1; },
     /** The paper is moving. */
     get feeding() { return fed > 0 && fed < 1; },
-    get text() { return STORY.pages[page]; },
-    /** The Print button: the old page flies off and a new one is printed. */
+    /** The page that was printed last. */
+    get text() { return text; },
+    /** The Print button: the old page flies off and a new one is printed.
+        While it prints, more presses do nothing. */
     print() {
       if (this.busy) return false;
       button.press();
@@ -89,14 +121,13 @@ export function makePrinter() {
         if (flying >= 1) {
           next = false;
           flying = fed = 0;
-          page = (page + 1) % STORY.pages.length;
-          sheet.draw(words(STORY.pages[page]));
-          holes();
-          sheet.map.needsUpdate = true;
-          fed = 0.001;
+          load(joke(printed + 1));
         }
-      } else if (!awake) fed = 0;
-      else if (on) fed = CALM ? 1 : Math.min(1, fed + dt / FEED);
+      } else if (!awake) { fed = 0; load(STORY.firstPage); } // every visit starts with the first page
+      else if (on) {
+        if (!fed) { printed++; text = page; }
+        fed = CALM ? 1 : Math.min(1, fed + dt / FEED);
+      }
       // line by line: a quick feed, then a short stop
       const n = 6, k = fed * n, step = Math.floor(k), part = Math.min(1, (k - step) / 0.55);
       u.out.value = Math.min(1, (step + part * part * (3 - 2 * part)) / n) * PH;

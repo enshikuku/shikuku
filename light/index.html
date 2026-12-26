@@ -332,9 +332,14 @@ addEventListener('scroll',tick,{passive:true});
 const done=new Set();
 async function wake(el){el.classList.add('on');if(done.has(el))return;done.add(el);const a=el.dataset.act;
  if(a==='print')print();if(a==='me')party();for(const s of $$('[data-say]',el))await type(s)}
-const paper=$('#paper'),pages=[paper.textContent,"Test page. If you can read this, I'm fixed.","Paper jam! Just kidding.","Save some ink for the others, please."];let page=0,busy=false;
-async function print(next){if(busy)return;busy=true;if(next){if(paper.classList.contains('print')){paper.parentNode.classList.add('drop');paper.className='paper fall';await wait(calm?20:700)}page=(page+1)%pages.length;paper.parentNode.classList.remove('drop')}
- paper.textContent=pages[page];paper.className='paper';void paper.offsetWidth;paper.className='paper print';await wait(calm?20:2300);busy=false}
+const paper=$('#paper'),first=paper.textContent,jokes=["That's enough printing.",'We are on a budget.','Do you know how much ink costs?','This could have been an email.','Finance would like a word with you.','Who is paying for this paper?','Page {n}. Are you proud of yourself?','Somewhere, a tree is crying.','Out of ink. Just kidding. But soon.','Paper jam! Just kidding.','I am a printer, not a photocopy shop.','Please collect your printing. All of it.','Did you really need this one?',"One more and I'm calling IT.",'I called IT. He said stop.','My lunch break started ten minutes ago.','I only work when nobody is in a hurry.','Black and white only. Colour is for managers.','You again?','Print both sides next time.','Congratulations. You printed a joke.','The boss is looking at the print log.',"I'm tired. Try the scanner.",'Okay, last one. I mean it.'];let deck=[],last='',printed=0,busy=false,away=false;
+/* each joke comes once before any comes again, and never twice in a row; the page that counts waits until 5 */
+function joke(n){if(!deck.length)deck=jokes.map(j=>[Math.random(),j]).sort((a,b)=>a[0]-b[0]).map(a=>a[1]);
+ last=deck.splice(Math.max(0,deck.findIndex(p=>p!==last&&(n>=5||!p.includes('{n}')))),1)[0];return last.replace('{n}',n)}
+async function print(next){if(busy)return;busy=true;if(next&&paper.classList.contains('print')){paper.parentNode.classList.add('drop');paper.className='paper fall';await wait(calm?20:700);paper.parentNode.classList.remove('drop')}
+ printed++;paper.textContent=next?joke(printed):first;paper.className='paper';void paper.offsetWidth;paper.className='paper print';await wait(calm?20:2300);busy=false}
+/* every new visit starts with the first page */
+new IntersectionObserver(([e])=>{if(!e.isIntersecting)away=printed>0;else if(away){away=false;print()}}).observe($('.printer'));
 $('#again').onclick=()=>print(true);
 $('#run').onclick=async()=>{const c=$('#console'),t="> Shikuku Emmanuel Nabwana from Kenya builds software. He loves finding solutions and digitizing things.",id=c.dataset.id=Math.random();
  if(calm){c.textContent=t;return}for(let i=1;i<=t.length&&c.dataset.id==id;i+=2){c.textContent=t.slice(0,i+1);await wait(26)}};
