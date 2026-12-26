@@ -22,7 +22,7 @@ export function makeUi(world: World) {
   const power = $('power'), toast = $('toast'), back = $('back'), veil = $('veil'), end = $('end'), copy = $('copy');
   const put: Record<string, string> = {
     name: STORY.name, asklabel: STORY.ask, search: STORY.search, kenya: STORY.kenya, routerline: STORY.routerLine, power: STORY.turnOff,
-    print: STORY.print, page: STORY.pages[0], portline: STORY.portLine, isle: STORY.getOnline, tag: STORY.islandLine, sea: STORY.sea, sealine: STORY.seaLine,
+    print: STORY.print, page: STORY.pages[0], portline: STORY.portLine, sea: STORY.sea, sealine: STORY.seaLine,
     rackline: STORY.rackLine, serverline: STORY.serverLine, code: STORY.code.join('\n'), run: STORY.run, found: `${STORY.sql.join(' ')} ${STORY.found}`,
     dbline: STORY.dbLine, work: STORY.link, thats: `${STORY.yeah} ${STORY.thatsMe}`, full: STORY.fullName, elabel: STORY.emailLabel, mail: LINKS.email,
     copy: STORY.copy, again: STORY.askAgain, skip: SKIP, hintword: HINT, toasttext: STORY.switchedOff, back: STORY.turnItOn,
@@ -128,11 +128,6 @@ export function makeUi(world: World) {
   $('print').addEventListener('click', () => {
     if (world.part.act.print?.() === false) return;
     setTimeout(() => { $('page').textContent = room.printer.text; }, 800);
-  });
-  $('isle').addEventListener('click', () => {
-    if (world.part.act.isle?.() === false) return;
-    $('isle').textContent = STORY.didIt;
-    setTimeout(() => { $('tag').textContent = STORY.online; }, CALM ? 0 : 1000);
   });
   $('run').addEventListener('click', () => { world.part.act.run?.(); $('console').textContent = STORY.ran; });
   copy.addEventListener('click', async () => {

@@ -95,7 +95,7 @@ export class Trip {
     if (way > 0 && this.state === 'start') return this.begin();
     const t = this.glide?.b ?? this.t;
     const goal = way > 0 ? this.stops.find((s) => s.from > t + 0.05) : [...this.stops].reverse().find((s) => s.to < t - 0.05);
-    if (goal) this.go(goal.at, Math.min(5, Math.max(0.9, Math.abs(goal.at - this.t) / 1.7)));
+    if (goal) this.go(goal.at, Math.min(7, Math.max(0.9, Math.abs(goal.at - this.t) / 1.7)));
   }
   /** Cuts straight to a moment, with a short fade. */
   jump(t: number, then?: () => void) {

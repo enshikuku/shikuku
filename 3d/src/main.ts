@@ -56,7 +56,7 @@ async function run() {
     wait.hidden = slow < 0.4;
     ui.update(d ? d.part : null, w.t, world.part.camera, d ? d.veil : 1);
     ui.hear(w.id, w.t, d ? d.veil : 1);
-    if (trip.t > 45 || trip.state === 'end') ui.loadPhoto();
+    if (trip.t > 41 || trip.state === 'end') ui.loadPhoto();
     if (shown === 1 && root.classList.contains('flat')) {
       root.classList.remove('flat');
       setTimeout(ui.loadSound, 300);

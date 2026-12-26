@@ -100,17 +100,8 @@ background-image:radial-gradient(circle,#e2d2b0 4.5px,transparent 5px),radial-gr
 .js .tape{clip-path:inset(0 100% 0 0)}.on .tape{clip-path:inset(0);transition:clip-path 1.5s steps(14)}
 
 /* outside */
-#shore{height:clamp(400px,58vh,520px);background:#bfe3f2;overflow:hidden}
+#shore{height:clamp(280px,40vh,360px);background:radial-gradient(circle at 74% 78%,#ffe6ad 0 34px,#ffcd8299 36px,#ffcd8200 190px),linear-gradient(#4a5f94,#c58d80 60%,#f0b27c);overflow:hidden}
 .cliff{position:absolute;left:0;top:0;width:max(46%,150px);height:100%}
-.isle{position:absolute;right:max(10px,50vw - 470px);bottom:26px;width:min(340px,50vw);border:0;background:none;padding:0}
-.isle svg{display:block;width:100%;overflow:visible}
-.isle .tag{display:block;width:max-content;max-width:100%;margin:0 auto 6px;padding:.4em .8em;font-weight:700;font-size:clamp(.95rem,.8rem + .7vw,1.3rem);text-wrap:balance;background:#edc88f;border:4px solid #8a5a33;border-radius:8px}
-.isle .hint{display:inline-block;background:#fff;border-radius:99px;padding:7px 14px;font-weight:600;font-size:.95rem;margin-top:0;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% + 8px);white-space:nowrap}
-.isle:hover .hint{background:var(--amber)}
-.isle .drop{stroke-dasharray:1;stroke-dashoffset:1}
-.isle.up .drop{stroke-dashoffset:0;transition:stroke-dashoffset 1s ease-out}
-.isle .arm2{opacity:0}.isle.up .arm2{opacity:1;transition:opacity .2s 1s}.isle.up .hop{animation:hop .5s 1s 4 ease-in-out}
-@keyframes hop{50%{transform:translateY(-14px)}}
 .cloud{position:absolute;top:34px;left:58%;width:120px;animation:cloud 16s ease-in-out infinite alternate}@keyframes cloud{to{transform:translateX(-70px)}}
 .waves{position:absolute;left:-20px;right:-140px;bottom:-2px;height:34px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='34'%3E%3Cpath d='M0 14q25-22 50 0t50 0V34H0Z' fill='%233aa6c4'/%3E%3C/svg%3E") repeat-x;animation:wave 3.4s linear infinite}@keyframes wave{to{transform:translateX(-100px)}}
 #sea{background:linear-gradient(#3aa6c4,#0d3f63);padding:70px 0 0;color:#eafaff}
@@ -228,11 +219,9 @@ background-image:linear-gradient(var(--amber),var(--amber)),linear-gradient(var(
 <div class="slab"></div>
 
 <section id="shore">
-  <svg class="cloud" viewBox="0 0 120 60" aria-hidden="true"><path d="M12 58a22 22 0 0 1 22-38a30 30 0 0 1 54 6a18 18 0 0 1 16 32z" fill="#fff"/></svg>
+  <svg class="cloud" viewBox="0 0 120 60" aria-hidden="true"><path d="M12 58a22 22 0 0 1 22-38a30 30 0 0 1 54 6a18 18 0 0 1 16 32z" fill="#ffe2cc"/></svg>
   <div class="waves"></div>
   <svg class="cliff" viewBox="0 0 400 500" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H400Q384 150 330 270Q300 400 320 500H0Z" fill="#8a5a3c"/><path d="M0 0H400L394 26H0Z" fill="#5fae6e"/><g fill="#75492f"><ellipse cx="60" cy="110" rx="24" ry="17"/><ellipse cx="300" cy="100" rx="18" ry="13"/><ellipse cx="70" cy="300" rx="30" ry="22"/><ellipse cx="250" cy="250" rx="20" ry="14"/><ellipse cx="230" cy="410" rx="26" ry="18"/></g></svg>
-  <button class="isle" id="isle" type="button" data-stop><span class="hint">Get them online</span><span class="tag" id="tag">No signal here. He keeps asking why.</span>
-  <svg viewBox="0 0 340 170" aria-hidden="true"><path class="drop" pathLength="1" d="M100 230C40 200 60 110 116 74" fill="none" stroke="#ffb02e" stroke-width="8" stroke-linecap="round"/><path d="M20 172Q170 78 326 172Z" fill="#f0cf8a"/><path d="M262 140Q272 76 256 30" stroke="#8a5a33" stroke-width="12" fill="none"/><path d="M256 32Q206 8 188 48Q224 30 256 32Q218 46 222 78Q238 46 256 32Q306 8 324 48Q290 30 256 32Q296 46 292 78Q276 46 256 32" fill="#3f9d6b"/><g class="hop"><circle cx="160" cy="50" r="17" fill="#7a4a2b"/><path d="M142 128V90a18 18 0 0 1 36 0V128Z" fill="#f4695c"/><path d="M144 92L118 68" stroke="#7a4a2b" stroke-width="9" stroke-linecap="round"/><path class="arm2" d="M176 92L200 60" stroke="#7a4a2b" stroke-width="9" stroke-linecap="round"/><rect x="104" y="42" width="19" height="31" rx="4" fill="#1d2b45"/></g></svg></button>
 </section>
 <section id="sea">
   <svg class="cliff" style="height:322px;top:-2px" viewBox="0 0 400 320" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H320Q316 120 190 190Q70 240 0 320Z" fill="#8a5a3c"/><ellipse cx="90" cy="90" rx="28" ry="18" fill="#75492f"/></svg>
@@ -349,7 +338,6 @@ async function print(next){if(busy)return;busy=true;if(next){if(paper.classList.
 $('#again').onclick=()=>print(true);
 $('#run').onclick=async()=>{const c=$('#console'),t="> Shikuku Emmanuel Nabwana from Kenya builds software. He loves finding solutions and digitizing things.",id=c.dataset.id=Math.random();
  if(calm){c.textContent=t;return}for(let i=1;i<=t.length&&c.dataset.id==id;i+=2){c.textContent=t.slice(0,i+1);await wait(26)}};
-$('#isle').onclick=async function(){if(this.classList.contains('up'))return;this.classList.add('up');$('.hint',this).textContent='You did it';await wait(calm?0:1000);$('#tag').textContent="I'm online!"};
 function power(off){root.classList.toggle('off',off);const b=$('#power');b.textContent=off?'Turn on':'Turn off';b.setAttribute('aria-pressed',off);if(off)pause()}
 $('#power').onclick=()=>power(!root.classList.contains('off'));$('#back').onclick=()=>power(false);
 function party(){if(calm)return;const m=$('#me');for(let i=0;i<46;i++){const c=document.createElement('i');c.className='conf';c.style.cssText=`left:${Math.random()*100}%;background:${['#f4695c','#ffb02e','#3fc1a5','#5b8fe0'][i%4]};--dx:${Math.random()*160-80}px;animation-delay:${Math.random()*.9}s`;m.append(c);setTimeout(()=>c.remove(),3800)}}

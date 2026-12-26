@@ -11,7 +11,7 @@ type Id = 'room' | 'shore' | 'sea' | 'aisle' | 'hall';
 const stop = (from: number, to: number, at = from + 0.6): Stop => ({ from, to, at });
 const ROUTE: { id: Id; at: number; long: number; out: string; stops: Stop[] }[] = [
   { id: 'room', at: 0, long: OUT, out: '#0a1222', stops: [stop(0, 0, 0), stop(9.3, 11.2), stop(15.3, 17.6), stop(21, 23.1)] },
-  { id: 'shore', at: 0, long: 9.9, out: '#1f7199', stops: [stop(5.4, 7.7)] },
+  { id: 'shore', at: 0, long: 6.4, out: '#1f7199', stops: [] },
   { id: 'sea', at: 0, long: 8.6, out: '#0a1222', stops: [stop(2.5, 4.8)] },
   { id: 'aisle', at: 0, long: 11, out: '#2a4580', stops: [stop(1.8, 2.9), stop(6.7, 8.9)] },
   { id: 'hall', at: 0, long: 15, out: '#fdfdfb', stops: [stop(1.7, 3.8), stop(5.8, 8.2), stop(10.6, 12.9)] },
