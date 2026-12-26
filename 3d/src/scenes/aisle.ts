@@ -19,8 +19,8 @@ export const AISLE_END = 11;
 const SHOTS: Shot[] = [
   { t: 0, look: [0, 0.6, 5], dir: [0, 0.05, 1], w: 6.4, h: 6.6, tall: { w: 6.4 } },
   ...T.flatMap((t, i): Shot[] => [
-    { t, look: [0, 0.35, -i * GAP], dir: [-0.02, 0.05, 1], w: 7.4, h: 7, tall: { w: i === 2 ? 7.3 : 6.85 } },
-    { t: GO[i], look: [0, 0.35, -i * GAP], dir: [0.02, 0.045, 1], w: 7.2, h: 6.8, tall: { w: i === 2 ? 7.2 : 6.75 } },
+    { t, look: [0, 0.35, -i * GAP], dir: [-0.02, 0.05, 1], w: 7.4, h: 7, tall: { w: 6.85 } },
+    { t: GO[i], look: [0, 0.35, -i * GAP], dir: [0.02, 0.045, 1], w: 7.2, h: 6.8, tall: { w: 6.75 } },
   ]),
   // out under the wide screen, along the cable
   { t: AISLE_END - 1, look: [0, -1.15, -2 * GAP], dir: [0, 0, 1], w: 2, h: 2.9, tall: { w: 1.5 } },
@@ -81,9 +81,9 @@ export function makeAisle(env: Texture | null): Part {
   // one wide screen across the last two
   const wide = new Group();
   wide.position.set(0, 0.8, -2 * GAP + 1.46);
-  add(wide, rbox(6.3, 2.06, 0.16, 0.07, 3), M.rubber);
-  add(wide, rbox(6.38, 2.14, 0.1, 0.05, 2), body, 0, 0, -0.05);
-  const lcd = makeLcd({ lines: sentences(STORY.rackLine, 17), w: 6.12, h: 1.88, size: 0.8, row: 0.76, speed: 0.045 });
+  add(wide, rbox(5.92, 2.06, 0.16, 0.07, 3), M.rubber);
+  add(wide, rbox(6, 2.14, 0.1, 0.05, 2), body, 0, 0, -0.05);
+  const lcd = makeLcd({ lines: sentences(STORY.rackLine, 17), w: 5.74, h: 1.88, size: 0.76, row: 0.76, speed: 0.045 });
   lcd.mesh.position.z = 0.086;
   wide.add(live(lcd.mesh));
   g.add(wide);

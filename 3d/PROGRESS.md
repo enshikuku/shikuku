@@ -15,15 +15,19 @@ The 3D version of shikuku.co.ke. It is built from `3d/` into the root of the rep
 5. The rest of the journey: done.
 6. Prepare the live site: done. `npm run site` builds and copies to the root.
 7. Test and push: tested from the root at 375x740, 768x1024 and 1280x760.
+8. One full thought per stop, the visitor drives, scroll hint, sounds: done.
 
-Still to check: frame rate and touch on a real mid-range Android phone, Safari and Firefox.
+Still to check: frame rate and touch on a real mid-range Android phone, Safari and Firefox. Nobody has listened to the sounds yet; only their loudness was measured.
 
 ## How it works
 
 - `src/world.ts`: the order of the sets (`ROUTE`) and their length in seconds. It loads the next set early and frees the others.
 - `src/scenes/`: one file per set: `room`, `shore`, `sea`, `aisle`, `hall`. The room is used twice, first and last.
-- `src/trip.ts`: the timeline. One second is 150 px of page scroll. States: start, playing, held, paused, end.
-- `src/ui.ts`: real HTML controls laid over the 3D ones.
+- `src/trip.ts`: the timeline. One second is 150 px of page scroll. States: start, moving, held, end. Nothing moves by itself: Search goes to the router and waits, then the visitor scrolls. When the scrolling ends close to a stop, it settles on it. Space, Page Down and Page Up go from stop to stop.
+- The stops are in `ROUTE`: the words are well framed between `from` and `to`, and `at` is the best moment.
+- `src/ui.ts`: real HTML controls laid over the 3D ones, the scroll hint (`#hint`) and the speaker button.
+- `src/sound.ts`: every sound, made with Web Audio. It loads after the first screen. Scenes call `cue()` from `src/shared/cue.ts`; background sounds are set in `hear()` in `src/ui.ts`.
+- A scene's `quiet()` says that its words have finished appearing. The hint waits for it.
 - `src/story.ts`: every word. `npm run check` fails if one is not in the 2D page.
 - `src/shared/shapes.ts` `bake()`: joins still parts into a few meshes. Mark moving parts with `live()`.
 - Words use materials that light does not touch, so they stay crisp.
@@ -34,4 +38,5 @@ Still to check: frame rate and touch on a real mid-range Android phone, Safari a
 
 - The phone number was left blank, so there is no phone number on the site.
 - Phones never draw fewer than 1.5 real pixels per CSS pixel. Shadows go first.
-- Nothing starts by itself when reduced motion is on.
+- Every sentence starts and ends on one device.
+- Nothing starts by itself, on any device. With reduced motion the picture cuts from stop to stop.
