@@ -6,9 +6,26 @@
 <title>Shikuku</title>
 <meta name="theme-color" content="#4b3a2c">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d2b45'/%3E%3Ccircle cx='11' cy='16' r='5' fill='%23fff'/%3E%3Ccircle cx='21' cy='16' r='5' fill='%23fff'/%3E%3Ccircle cx='12.500' cy='16' r='2.500' fill='%231d2b45'/%3E%3Ccircle cx='22.500' cy='16' r='2.500' fill='%231d2b45'/%3E%3C/svg%3E">
+<script>
+/* no WebGL: open the 2D version before downloading the rest */
+function openLight(){location.replace('../index.html')}
+try{var gl=document.createElement('canvas').getContext('webgl2');if(!gl)openLight();else gl.getExtension('WEBGL_lose_context')&&gl.getExtension('WEBGL_lose_context').loseContext()}catch(e){openLight()}
+</script>
+<noscript><meta http-equiv="refresh" content="0;url=../index.html"></noscript>
 </head>
 <body>
 <canvas id="view" aria-hidden="true"></canvas>
-<script type="module" src="/src/main.ts"></script>
+<main>
+  <h1 class="vh" id="name"></h1>
+  <form id="ask"><label class="vh" id="asklabel" for="q"></label><input id="q" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="60" enterkeyhint="search"><button id="search"></button></form>
+  <p class="vh"><span id="kenya"></span> <time id="time"></time></p>
+  <p class="vh" id="routerline"></p>
+  <button id="power" type="button" aria-pressed="false" hidden></button>
+  <div id="pill" hidden><button id="play" type="button"></button><button id="skip" type="button"></button></div>
+  <button id="again" type="button" hidden></button>
+</main>
+<div role="status"><div id="toast" hidden><span id="toasttext"></span><button id="back" type="button"></button></div></div>
+<div id="veil" class="on" aria-hidden="true"></div>
+<script type="module" src="/src/main.ts" onerror="openLight()"></script>
 </body>
 </html>
