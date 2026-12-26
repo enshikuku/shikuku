@@ -18,6 +18,10 @@ export type Part = {
   act: Record<string, () => unknown>;
   /** True while a device is still doing what the visitor asked. */
   busy?: () => boolean;
+  /** The trip left this set: everything in it starts again next time. */
+  leave?: () => void;
+  /** How loud its machines hum, 0 to 1. */
+  hum?: () => number;
   /** True when no words are still appearing. */
   quiet?: () => boolean;
 };

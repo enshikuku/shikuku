@@ -3,7 +3,7 @@ import { kenyaTime } from './objects/clock';
 import { BOX, BUTTON } from './objects/monitor';
 import type { Part } from './part';
 import { BACK } from './scenes/room';
-import { cue, note, once } from './shared/cue';
+import { cue, note, once, rushed } from './shared/cue';
 import { CALM, PHONE } from './shared/device';
 import { pace } from './shared/lcd';
 import photoUrl from './photo.jpg';
@@ -52,12 +52,15 @@ export function makeUi(world: World) {
       caret: (focus || selfTyping) && blink,
     });
   }
+  let round = 0;
   async function typeItself() {
     if (touched) return;
     if (CALM) { q.value = STORY.question; selfTyping = false; return redraw(); }
+    const mine = ++round;
+    selfTyping = true;
     await wait(500);
     for (const c of STORY.question) {
-      if (!selfTyping) return;
+      if (!selfTyping || mine !== round) return;
       room.keyboard.press(c);
       q.value += c;
       redraw();
@@ -65,8 +68,22 @@ export function makeUi(world: World) {
       cue('key', 'search', c);
       await wait(pace(c) * 1000);
     }
+    if (mine !== round) return;
     selfTyping = false;
     redraw();
+  }
+  /** The search page came back on the screen: the question types itself again,
+      unless the visitor wrote their own or is in the box. */
+  let atDesk = true;
+  function visit(now: boolean) {
+    if (now === atDesk) return;
+    atDesk = now;
+    if (!now) return stopTyping();
+    if (CALM || document.activeElement === q || q.value !== STORY.question) return;
+    touched = false;
+    q.value = '';
+    redraw();
+    typeItself();
   }
   const stopTyping = () => { if (selfTyping) { selfTyping = false; q.value = STORY.question; } };
   q.addEventListener('pointerdown', () => { touched = true; });
@@ -203,10 +220,10 @@ export function makeUi(world: World) {
     color: '#1b2947',
     loadSound() { import('./sound').then((m) => { sound = m.makeSound(heard); sound.setPower(on); }).catch(() => {}); },
     /** What can be heard here. */
-    hear(id: string, t: number, veiled: number) {
-      const near = 1 - veiled, hall = id === 'hall' ? Math.min(1, Math.max(0, (5 - t) / 1.2)) : 0;
-      sound?.beds(id === 'sea' ? near : 0, id === 'aisle' ? near : hall * near, id === 'room' && t < BACK && room.printer.feeding ? 1 : 0);
-      chime(id === 'room' && t > BACK + 1.2);
+    hear(id: string, part: Part | null, veiled: number) {
+      const near = rushed() ? 0 : 1 - veiled;
+      sound?.beds(id === 'sea' ? near : 0, (part?.hum?.() ?? 0) * near, part === room && room.printer.feeding ? near : 0);
+      chime(room.answer.live);
     },
     cut(change: () => void) {
       veil.classList.add('on');
@@ -224,6 +241,7 @@ export function makeUi(world: World) {
       if (home !== (page === 'answer')) { page = home ? 'answer' : 'ask'; stale = true; }
       if (stale && inRoom) drawScreen();
       if (paper !== room.printer.text) $('page').textContent = paper = room.printer.text;
+      visit(inRoom && (room.desk.live || (atDesk && t < 0.3)));
       const asking = inRoom && t < 0.3;
       show(form, asking);
       if (asking) { lay(q, inputCorners, camera); lay(search, buttonCorners, camera); }

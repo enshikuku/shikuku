@@ -116,15 +116,18 @@ export function makePrinter() {
     update(dt: number, awake: boolean, on: boolean, target: Vector3) {
       eyes.update(dt, awake && on, target);
       button.update(dt);
-      if (next) {
+      if (!awake) { // every visit starts with the first page
+        next = false;
+        flying = fed = 0;
+        load(STORY.firstPage);
+      } else if (next) {
         flying = CALM || !fed ? 1 : flying + dt / 0.6;
         if (flying >= 1) {
           next = false;
           flying = fed = 0;
           load(joke(printed + 1));
         }
-      } else if (!awake) { fed = 0; load(STORY.firstPage); } // every visit starts with the first page
-      else if (on) {
+      } else if (on) {
         if (!fed) { printed++; text = page; }
         fed = CALM ? 1 : Math.min(1, fed + dt / FEED);
       }

@@ -14,7 +14,7 @@ export function makeSound(wanted: boolean) {
   let master!: GainNode, hiss!: AudioBuffer, rumble!: AudioBuffer;
   let beds: Record<'sea' | 'hum' | 'whirr', GainNode>;
   const level = { sea: 0, hum: 0, whirr: 0 };
-  let playing = 0;
+  let playing = 0, asked = 0;
 
   const gain = (v: number, to: AudioNode | AudioParam) => { const g = ctx!.createGain(); g.gain.value = v; g.connect(to as AudioNode); return g; };
   const filter = (type: BiquadFilterType, f: number, q: number, to: AudioNode) => {
@@ -80,7 +80,7 @@ export function makeSound(wanted: boolean) {
   function apply() {
     if (!ctx) return;
     const now = ctx.currentTime, go = want();
-    if (go) ctx.resume().catch(() => {});
+    if (go) { asked = performance.now(); ctx.resume().catch(() => {}); }
     master.gain.cancelScheduledValues(now);
     master.gain.setTargetAtTime(go ? LOUD : 0, now, go ? 0.03 : 0.04);
     if (!go) setTimeout(() => { if (!want()) ctx!.suspend().catch(() => {}); }, 260);
@@ -176,7 +176,7 @@ export function makeSound(wanted: boolean) {
       ctx.resume().then(() => { if (want() && performance.now() - at < 200) start(c, who, char); }).catch(() => {});
     }
     return false;
-  }, hush);
+  }, hush, () => !!ctx && want() && ctx.state !== 'running' && performance.now() - asked < 500);
 
   return {
     get on() { return on; },
@@ -189,6 +189,7 @@ export function makeSound(wanted: boolean) {
         if (Math.abs(goal[k] - level[k]) < 0.004 && (goal[k] || !level[k])) continue;
         if (!ctx) continue;
         const up = goal[k] > level[k];
+        if (!level[k] || !goal[k]) jot(goal[k] ? 'start' : 'stop', k);
         level[k] = goal[k];
         beds[k].gain.setTargetAtTime(goal[k], ctx.currentTime, k === 'whirr' ? 0.07 : up ? 0.6 : 0.12);
       }

@@ -18,6 +18,7 @@ import { makeCable, makeLine, type Point } from '../shared/cable';
 import { CameraPath, UPRIGHT, smooth, type Shot } from '../shared/camera';
 import { corners } from '../shared/corners';
 import { PHONE } from '../shared/device';
+import { makeStage } from '../shared/stage';
 
 /* The desk, the router, the printer and the port on the wall. The trip starts
    here at 0 and comes back at BACK. */
@@ -82,13 +83,21 @@ export function makeRoomPart(env: Texture | null) {
   scene.add(line.group);
 
   const edge = new Vector3();
-  let come = 0;
+  const stages = {
+    desk: makeStage('search', [0, 3.3, -0.55], [6.3, 4.1, 0.3]),
+    router: makeStage('router', [ROUTER.x, ROUTER.y + 0.9, ROUTER.z], [4.8, 3.8, 2.1]),
+    printer: makeStage('printer', [PRINTER.x, PRINTER.y + 1.5, PRINTER.z], [5, 5, 2.5]),
+    port: makeStage('port', [PORT.x, PORT.y + 1.4, PORT.z], [5, 6.2, 0.8]),
+    answer: makeStage('answer', [0, 3.3, -0.55], [6.3, 4.1, 0.3]),
+  };
+  const { desk, router: R, printer: P, port: O, answer } = stages;
   const trip = new CameraPath(SHOTS, -6.7), home = new CameraPath(HOME);
   const { camera } = trip;
   home.camera = camera;
   return {
     scene, camera, shadow: room.key,
-    monitor, keyboard, router, printer,
+    monitor, keyboard, router, printer, desk, answer,
+    leave() { for (const q of Object.values(stages)) q.leave(); },
     fit(aspect: number) {
       trip.fit(aspect);
       home.fit(aspect);
@@ -119,22 +128,23 @@ export function makeRoomPart(env: Texture | null) {
       const s = back ? 3 : line.update(t, power, time, camera, true);
       if (back) line.update(OUT, false, time, camera, power);
       const at = line.signal.position;
-      come = back ? 0 : s;
       if (!power) { // the signal waits at the router's door, and the rest is dark
         first.lit.value = Math.min(first.lit.value, 0.985);
         second.lit.value = third.lit.value = 0;
         if (s < 0.97 && !back) line.update(t, true, time, camera, true);
       }
-      router.update(time, dt, s >= 0.999, power, at);
-      printer.update(dt, s >= 1.999, power, at);
-      port.update(dt, s >= 2.99, power, at);
+      desk.update(camera, !back && t < 0.3);
+      answer.update(camera, t > BACK + 1.2);
+      router.update(time, dt, R.update(camera, !back && s >= 0.999), power, at);
+      printer.update(dt, P.update(camera, !back && s >= 1.999), power, at);
+      port.update(dt, O.update(camera, !back && s >= 2.99), power, at);
     },
     hot: [
       { id: 'power', from: ROUTER_AT - 1.2, to: 12.4, corners: () => corners(router.button) },
       { id: 'print', from: PRINT_AT - 0.8, to: 18.9, corners: () => corners(printer.button) },
     ],
-    act: { print: () => printer.print() },
-    busy: () => printer.busy,
-    quiet: () => (come < 0.999 || router.done) && (come < 1.999 || !printer.busy) && (come < 2.99 || port.done),
+    act: { print: () => P.live && printer.print() },
+    busy: () => P.live && printer.busy,
+    quiet: () => (!R.live || router.done) && (!P.live || !printer.busy) && (!O.live || port.done),
   } satisfies Part & Record<string, unknown>;
 }

@@ -8,6 +8,7 @@ import { CameraPath, smooth, type Shot } from '../shared/camera';
 import { CALM, PHONE } from '../shared/device';
 import { label } from '../shared/label';
 import { finish, M } from '../shared/materials';
+import { makeStage } from '../shared/stage';
 import { add, bake, live, rbox } from '../shared/shapes';
 import { backdrop } from '../shared/sky';
 import { glow, grain, paint, pool, random } from '../shared/textures';
@@ -158,7 +159,7 @@ export function makeSea(env: Texture | null): Part {
   scene.add(key);
 
   const path = new CameraPath(SHOTS, -1.9);
-  let quiet = true;
+  const stage = makeStage('sea', [0, 1.1, 0], [5.8, 5.4, 1.5]);
   return {
     scene, camera: path.camera,
     fit(q) { path.fit(q); },
@@ -166,9 +167,9 @@ export function makeSea(env: Texture | null): Part {
     signalAt: (t) => line.at(t),
     update({ t, time, dt, on }) {
       const s = line.update(t, on, time, path.camera);
-      lamp.k += ((on && s >= 0.98 ? 1 : 0) - lamp.k) * Math.min(1, dt * 5);
+      const live = stage.update(path.camera, s >= 0.98);
+      lamp.k = live ? lamp.k + ((on ? 1 : 0) - lamp.k) * Math.min(1, dt * 5) : 0;
       lamp.mat.opacity = lamp.k;
-      quiet = s < 0.98 || lamp.k > 0.95;
       const now = CALM ? 3 : time;
       rays.forEach((m, i) => { (m.material as MeshBasicMaterial).opacity = 0.15 + 0.09 * Math.sin(now * 0.5 + i * 1.7); });
       motes.position.set(Math.sin(now * 0.11) * 0.6, Math.sin(now * 0.17) * 0.5, 0);
@@ -181,6 +182,7 @@ export function makeSea(env: Texture | null): Part {
       }
     },
     hot: [], act: {},
-    quiet: () => quiet,
+    leave: () => stage.leave(),
+    quiet: () => !stage.live || lamp.k > 0.95,
   };
 }

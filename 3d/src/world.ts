@@ -138,6 +138,7 @@ export class World {
   draw(T: number, time: number, dt: number, on: boolean) {
     const w = this.where((this.now = T));
     if (w.i !== this.index) {
+      if (this.index >= 0) this.parts.get(ROUTE[this.index].id)?.leave?.();
       this.index = w.i;
       this.renderer.shadowMap.needsUpdate = true;
       const keep = [w.id, ROUTE[w.i + 1]?.id];

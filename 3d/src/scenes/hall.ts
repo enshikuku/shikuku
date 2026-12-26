@@ -15,6 +15,7 @@ import { makeLcd } from '../shared/lcd';
 import { makeLeds } from '../shared/leds';
 import { finish, ground, M } from '../shared/materials';
 import { add, bake, live, rbox } from '../shared/shapes';
+import { makeStage } from '../shared/stage';
 import { grain, paint, pool } from '../shared/textures';
 import { COLOR, rows, sentences, STORY } from '../story';
 
@@ -206,7 +207,12 @@ export function makeHall(env: Texture | null): Part {
 
   const path = new CameraPath(SHOTS, WALL + 0.7);
   const tick = once('tick', 'database');
-  let quiet = true;
+  const stages = [
+    makeStage('server', [0, -0.4, 0], [5.7, 6.4, 2.3]),
+    makeStage('code', [EX, -0.1, 0], [6, 7, 0.4]),
+    makeStage('database', [DX, 0.35, 0], [5.6, 7.9, 5.6]),
+  ];
+  const [A, B, C] = stages;
   let asked = false, known = 0; // seconds since the database was reached
   return {
     scene, camera: path.camera,
@@ -215,13 +221,13 @@ export function makeHall(env: Texture | null): Part {
     signalAt: (t) => line.at(t),
     update({ t, time, dt, on }) {
       const s = line.update(t, on, time, path.camera), at = line.signal.position;
-      const a = s >= 0.995, b = s >= 1.995, c = s >= 2.995;
+      const a = A.update(path.camera, s >= 0.995), b = B.update(path.camera, s >= 1.995), c = C.update(path.camera, s >= 2.995);
       sEyes.update(dt, a && on, at);
       sLcd.update(dt, time, a, on);
       sLeds.update(time, a && on);
       if (on && !CALM) for (const q of fans) q.b.rotation.z += q.way * dt * (a ? 4.4 : 0.8);
       code.update(dt, time, b, on);
-      if (!b) asked = false;
+      if (!b) asked = false; // the next visit starts again
       ask.mesh.visible = !asked;
       ran.mesh.visible = asked;
       ask.update(dt, time, b, on);
@@ -236,13 +242,14 @@ export function makeHall(env: Texture | null): Part {
         l.mat.opacity = l.k;
       });
       tick(found.mesh.visible);
-      quiet = (!a || sLcd.done) && (!b || code.done) && (!c || layers[2].k > 0.95);
     },
     hot: [
       { id: 'run', from: CODE_AT - 0.8, to: 9.3, corners: () => corners(run.group) },
       { id: 'work', from: DB - 0.6, to: GO + 0.7, corners: () => corners(linkBox!) },
     ],
     act: { run() { asked = true; run.press(); cue('tick', 'code'); } },
-    quiet: () => quiet,
+    leave: () => stages.forEach((q) => q.leave()),
+    hum: () => (A.live ? 1 : 0),
+    quiet: () => (!A.live || sLcd.done) && (!B.live || code.done) && (!C.live || layers[2].k > 0.95),
   };
 }

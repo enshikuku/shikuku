@@ -8,6 +8,7 @@ import { label } from '../shared/label';
 import { makeLcd } from '../shared/lcd';
 import { makeLeds } from '../shared/leds';
 import { finish, M } from '../shared/materials';
+import { makeStage } from '../shared/stage';
 import { add, bake, live, rbox } from '../shared/shapes';
 import { glow, grain, paint, pool } from '../shared/textures';
 import { sentences, STORY } from '../story';
@@ -122,7 +123,8 @@ export function makeAisle(env: Texture | null): Part {
   scene.add(key);
 
   const path = new CameraPath(SHOTS, -1e9, 46);
-  let quiet = true;
+  // from the first racks the screen is only a small spot far away, so it counts as gone
+  const stage = makeStage('racks', [0, 0.8, -2 * GAP + 1.46], [6, 2.14, 0.2], 24);
   return {
     scene, camera: path.camera,
     fit(a) { path.fit(a); },
@@ -137,11 +139,11 @@ export function makeAisle(env: Texture | null): Part {
         r.dots.update(time, lit && on);
         r.lights.update(time, lit && on);
       });
-      const lit = t >= T[2] - 0.25;
-      lcd.update(dt, time, lit, on);
-      quiet = !lit || lcd.done;
+      lcd.update(dt, time, stage.update(path.camera, t >= T[2] - 0.25), on);
     },
     hot: [], act: {},
-    quiet: () => quiet,
+    leave: () => stage.leave(),
+    hum: () => 1,
+    quiet: () => !stage.live || lcd.done,
   };
 }

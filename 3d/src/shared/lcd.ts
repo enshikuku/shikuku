@@ -1,6 +1,6 @@
 import { Color, Mesh, PlaneGeometry, ShaderMaterial, type CanvasTexture } from 'three';
 import { COLOR, STORY } from '../story';
-import { cue, note, rushed } from './cue';
+import { cue, note, paused } from './cue';
 import { CALM, PHONE } from './device';
 import { paint } from './textures';
 
@@ -95,7 +95,7 @@ export function makeLcd(o: Screen) {
     update(dt: number, time: number, awake: boolean, on: boolean) {
       const before = typed;
       if (!awake) { typed = 0; wait = 0.12; }
-      else if (on && typed < total && !rushed()) {
+      else if (on && typed < total && !paused()) {
         if (CALM) typed = total;
         else if ((wait -= dt) <= 0) {
           const { char } = keys[typed++];

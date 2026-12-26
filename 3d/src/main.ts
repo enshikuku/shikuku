@@ -1,5 +1,5 @@
 import './style.css';
-import { journal, rush } from './shared/cue';
+import { journal, rush, rushed } from './shared/cue';
 import { CALM } from './shared/device';
 import { PX, Trip } from './trip';
 import { makeUi } from './ui';
@@ -43,7 +43,7 @@ async function run() {
     last = now;
     const was = trip.t;
     trip.update(dt);
-    rush(Math.abs(trip.t - was) > dt * 5);
+    rush(Math.abs(trip.t - was) > dt * (rushed() ? 3 : 5.5)); // it ends slower than it begins, so it cannot flicker
     const d = world.draw(trip.t, now / 1000, dt, ui.power);
     // the picture fades in over the search page, and through a colour between sets
     shown = Math.min(1, shown + dt / 0.6);
@@ -55,7 +55,7 @@ async function run() {
     slow = d ? 0 : slow + dt;
     wait.hidden = slow < 0.4;
     ui.update(d ? d.part : null, w.t, world.part.camera, d ? d.veil : 1);
-    ui.hear(w.id, w.t, d ? d.veil : 1);
+    ui.hear(w.id, d ? d.part : null, d ? d.veil : 1);
     if (trip.t > 41 || trip.state === 'end') ui.loadPhoto();
     if (shown === 1 && root.classList.contains('flat')) {
       root.classList.remove('flat');
