@@ -1,38 +1,38 @@
 @font-face{font-family:Bric;src:url(./fonts/bric.woff2) format("woff2");font-weight:200 800;font-display:swap}
 @font-face{font-family:VT;src:url(./fonts/vt.woff2) format("woff2");font-display:swap}
-*{box-sizing:border-box;margin:0}
-html{background:#4b3a2c;-webkit-text-size-adjust:100%}
-body{font-family:Bric,"Trebuchet MS",sans-serif;color:#1d2b45;line-height:1.3;overflow-x:hidden}
-button,input{font:inherit;color:inherit}
-button{cursor:pointer}
 [hidden]{display:none!important}
-#view{position:fixed;inset:0;width:100%;height:100%;display:block}
-#fps{position:fixed;left:8px;top:8px;z-index:9;font:12px/1.4 Consolas,monospace;color:#fff;background:#0009;padding:3px 8px;border-radius:6px;pointer-events:none}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 :focus-visible{outline:4px solid #f4695c;outline-offset:4px}
+#track{pointer-events:none}
 
 /* real controls laid over the 3D ones: invisible, but there for touch, keys and screen readers */
-#q,#search,#power{position:fixed;left:0;top:0;z-index:2;border:0;padding:0;background:none;color:transparent;border-radius:99px}
-#q{padding:0 5% 0 15%;font:16px Consolas,monospace;outline:0;caret-color:transparent}
-#q::selection{background:none;color:transparent}
-#search,#power{overflow:hidden;font-size:12px}
-#power{border-radius:10px}
+.hot{position:fixed;left:0;top:0;z-index:2;border:0;padding:0;background:none;color:transparent;border-radius:12px;overflow:hidden;font-size:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#ask input::selection{background:none;color:transparent}
+#isle{border-radius:99px}
 
-#pill{position:fixed;z-index:3;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:4px;background:#1d2b45;border-radius:99px;padding:5px;box-shadow:0 4px 16px #0005}
-/* painted from the start but unseen, so that showing it does not cause a hiccup */
-#pill[hidden]{display:flex!important;opacity:.001;pointer-events:none}
-#pill button{border:0;border-radius:99px;background:none;color:#fff;padding:8px 18px;font-weight:600;min-height:44px;min-width:72px}
-#pill button:hover{background:#3a507c}
-#pill #play{background:#ffb02e;color:#1d2b45;min-width:104px}
-#pill #play:hover{background:#ffc05a}
-#again{position:fixed;z-index:3;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);border:0;border-radius:99px;background:#ffb02e;padding:10px 24px;min-height:48px;font-weight:700;box-shadow:0 4px 16px #0005}
-#again:hover{background:#ffc05a}
-#toast{position:fixed;z-index:4;top:18px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);display:flex;align-items:center;gap:14px;background:#f4695c;color:#260602;font-weight:700;border-radius:14px;padding:10px 12px 10px 20px}
+/* the last screen: a paper note and links on the front of the desk */
+#end{position:fixed;z-index:3;left:0;right:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px 30px;padding:0 14px;animation:up .5s cubic-bezier(.3,1.5,.5,1)}
+@keyframes up{from{opacity:0;transform:translateY(30px)}}
+.note{background:#ffe27a;color:#1d2b45;padding:14px 20px;transform:rotate(-1.4deg);font-weight:700;font-size:1.2rem;border-radius:2px 2px 26px 2px/2px 2px 12px 2px;box-shadow:0 10px 24px #0006;display:flex;flex-wrap:wrap;gap:2px 16px;align-items:center;justify-content:space-between;max-width:350px}
+.note span{flex-basis:100%;font-size:1rem;font-weight:500}
+.note a{color:inherit;overflow-wrap:anywhere;padding:8px 0}
+.note button{border:2px solid #1d2b45;background:none;border-radius:99px;padding:6px 16px;font-size:1rem;font-weight:600;min-height:44px}
+.note button:hover{background:#fff}
+.links{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 8px;max-width:400px}
+.links a,.links button{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:0;border-radius:99px;background:#16233cd9;color:#fff;font-weight:600;font-size:1.05rem;text-underline-offset:4px}
+.links a:hover{background:#3a507c}
+.links button{background:#ffb02e;color:#1d2b45;font-weight:700}
+.links button:hover{background:#ffc05a}
+#end p{outline:0}
+
+#skip{position:fixed;z-index:6;left:12px;top:12px;background:#ffb02e;color:#1d2b45;font-weight:700;padding:12px 20px;border-radius:12px}
+#skip:not(:focus){clip-path:inset(50%);pointer-events:none}
+#toast{position:fixed;z-index:4;top:18px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);display:flex;align-items:center;gap:14px;background:#f4695c;color:#260602;font-weight:700;border-radius:14px;padding:10px 12px 10px 20px;box-shadow:0 6px 20px #0006}
 #toast button{border:0;border-radius:10px;background:#260602;color:#fff;padding:8px 14px;min-height:44px;font-weight:600;white-space:nowrap}
-#veil{position:fixed;inset:0;z-index:1;background:#4b3a2c;opacity:0;pointer-events:none;transition:opacity .22s}
+#veil{position:fixed;inset:0;z-index:5;background:#1b2947;opacity:0;pointer-events:none;transition:opacity .22s}
 #veil.on{opacity:1}
-/* while it loads: two blinking eyes */
-#wait{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:14px}
+/* while a set is still loading: two blinking eyes */
+#wait{position:fixed;z-index:1;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:14px}
 #wait i{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 50% 50%,#1d2b45 0 11px,#fff 11.5px);animation:blink 1.8s infinite}
 @keyframes blink{0%,86%,100%{transform:none}93%{transform:scaleY(.08)}}
-@media(prefers-reduced-motion:reduce){#wait i{animation:none}}
+@media(prefers-reduced-motion:reduce){#wait i,#end{animation:none}}

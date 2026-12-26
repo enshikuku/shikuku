@@ -1,56 +1,77 @@
-import { CylinderGeometry, Group, MeshStandardMaterial, TorusGeometry } from 'three';
-import type { Materials } from '../shared/materials';
-import { add, rbox } from '../shared/shapes';
-import { paint } from '../shared/textures';
+import { Group, type Mesh } from 'three';
+import { label } from '../shared/label';
+import { finish } from '../shared/materials';
+import { add, bake, live, rbox } from '../shared/shapes';
 import { COLOR, STORY } from '../story';
 import { WALL } from './room';
 
-/** A wall clock that shows the time in Kenya (UTC+3, no summer time). */
-export function makeClock(m: Materials) {
+/** Which of the seven strokes each digit lights: top, right two, bottom, left two, middle. */
+const DIGITS = [0b0111111, 0b0000110, 0b1011011, 0b1001111, 0b1100110, 0b1101101, 0b1111101, 0b0000111, 0b1111111, 0b1101111];
+const W = 4, H = 1.95;
+
+export const kenyaTime = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(11, 16); // UTC+3 all year
+
+/** A digital wall clock: always the time in Kenya. */
+export function makeClock() {
   const g = new Group();
   g.position.z = WALL + 0.02;
-  const R = 1.15;
-  add(g, new CylinderGeometry(R, R, 0.3, 48).rotateX(Math.PI / 2), m.ink, 0, 0, 0.15);
-  add(g, new TorusGeometry(R, 0.13, 14, 56), m.ink, 0, 0, 0.3);
-  const map = paint(512, 512, (c) => {
-    c.fillStyle = '#fffdf6';
-    c.fillRect(0, 0, 512, 512);
-    c.translate(256, 256);
-    c.strokeStyle = COLOR.ink;
-    c.lineCap = 'round';
-    for (let i = 0; i < 60; i++) {
-      const big = i % 5 === 0;
-      c.lineWidth = big ? 11 : 3;
-      c.beginPath();
-      c.moveTo(0, -226);
-      c.lineTo(0, big ? -192 : -214);
-      c.stroke();
-      c.rotate(Math.PI / 30);
-    }
-    c.fillStyle = COLOR.ink;
-    c.font = '600 52px Bric,"Trebuchet MS",sans-serif';
-    c.textAlign = 'center';
-    c.fillText(STORY.kenya, 0, 118);
-  });
-  const face = add(g, new CylinderGeometry(R - 0.02, R - 0.02, 0.02, 48).rotateY(Math.PI / 2).rotateX(Math.PI / 2), new MeshStandardMaterial({ map, roughness: 0.6 }), 0, 0, 0.31, false);
-  face.rotation.z = 0;
-  const hand = (len: number, w: number, mat: MeshStandardMaterial, z: number) => {
-    const h = new Group();
-    h.position.z = z;
-    add(h, rbox(w, len, 0.035, 0.016, 2), mat, 0, len / 2 - 0.1, 0);
-    g.add(h);
-    return h;
+  add(g, rbox(W + 0.3, H + 0.3, 0.3, 0.14, 4), finish('#131a2b'), 0, 0, 0.17);
+  bake(g);
+  const face = label({ lines: [], w: W, h: H, size: 1, back: '#070b16', round: 0.16 });
+  const colon = label({ lines: [], w: 0.3, h: 1, size: 1, back: '#070b16' });
+  face.mesh.position.z = 0.33;
+  colon.mesh.position.set(0, 0.19, 0.335);
+  g.add(live(face.mesh), live(colon.mesh));
+
+  const c = face.ctx, dw = 0.56, dh = 1.06, t = 0.135;
+  const stroke = (x: number, y: number, w: number, h: number) => {
+    const r = Math.min(w, h) / 2;
+    c.beginPath();
+    c.roundRect(x, y, w, h, r * 0.7);
+    c.fill();
   };
-  const hh = hand(0.66, 0.1, m.ink, 0.36), mh = hand(0.95, 0.07, m.ink, 0.4), sh = hand(1.02, 0.025, m.coral, 0.44);
-  add(g, new CylinderGeometry(0.07, 0.07, 0.1, 20).rotateX(Math.PI / 2), m.coral, 0, 0, 0.42);
-  function update() {
-    const d = new Date(Date.now() + 3 * 3600e3);
-    const s = d.getUTCSeconds(), min = d.getUTCMinutes() + s / 60, h = (d.getUTCHours() % 12) + min / 60;
-    const turn = -Math.PI * 2;
-    sh.rotation.z = (turn * s) / 60;
-    mh.rotation.z = (turn * min) / 60;
-    hh.rotation.z = (turn * h) / 12;
+  function digit(n: number, x: number, y: number) {
+    const v = (dh - t * 3) / 2, p = 0.012;
+    const parts = [
+      [x + t * 0.75, y, dw - t * 1.5, t], [x + dw - t, y + t * 0.75, t, v + t * 0.5], [x + dw - t, y + t * 1.75 + v, t, v + t * 0.5],
+      [x + t * 0.75, y + dh - t, dw - t * 1.5, t], [x, y + t * 1.75 + v, t, v + t * 0.5], [x, y + t * 0.75, t, v + t * 0.5],
+      [x + t * 0.75, y + v + t, dw - t * 1.5, t],
+    ];
+    for (const lit of [false, true]) parts.forEach(([a, b, w, h], i) => {
+      if (!!(DIGITS[n] & (1 << i)) !== lit) return;
+      c.fillStyle = lit ? COLOR.led : '#0f1d25';
+      c.shadowColor = '#4dff97';
+      c.shadowBlur = lit ? 16 : 0;
+      stroke(a + p, b + p, w - p * 2, h - p * 2);
+    });
+    c.shadowBlur = 0;
   }
-  update();
-  return { group: g, update };
+  let shown = '';
+  function paint() {
+    const now = kenyaTime();
+    if (now === shown) return;
+    shown = now;
+    face.draw([]);
+    const y = 0.25, xs = [0.46, 1.16, W - 1.16 - dw, W - 0.46 - dw];
+    [0, 1, 3, 4].forEach((k, i) => digit(+now[k], xs[i], y));
+    c.fillStyle = '#a9c0e6';
+    c.font = '600 0.33px Bric,"Trebuchet MS",sans-serif';
+    c.textAlign = 'center';
+    c.fillText(STORY.kenya, W / 2, 1.76);
+    face.map.needsUpdate = true;
+  }
+  const k = colon.ctx;
+  colon.draw([]);
+  k.fillStyle = COLOR.led;
+  k.shadowColor = '#4dff97';
+  k.shadowBlur = 14;
+  for (const y of [0.3, 0.7]) { k.beginPath(); k.arc(0.15, y, 0.085, 0, 7); k.fill(); }
+  paint();
+  return {
+    group: g,
+    update() {
+      paint();
+      (colon.mesh as Mesh).visible = Date.now() % 1000 < 500;
+    },
+  };
 }

@@ -1,183 +1,224 @@
-import { Box3, Vector3, type Camera, type Mesh } from 'three';
+import { Vector3, type Camera } from 'three';
+import { kenyaTime } from './objects/clock';
 import { BOX, BUTTON } from './objects/monitor';
-import type { makeScene1 } from './scenes/scene1';
-import { SKIP, STORY } from './story';
+import type { Part } from './part';
+import { BACK } from './scenes/room';
+import { CALM, PHONE } from './shared/device';
+import { LINKS, SKIP, STORY } from './story';
 import type { Trip } from './trip';
+import type { World } from './world';
 
-const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Real HTML controls. The search box and the power button are laid exactly
-    over their 3D twins, so touch, keyboard and screen readers all work. */
-export function makeUi(scene: ReturnType<typeof makeScene1>, calm: boolean) {
+/** Real HTML controls. They are laid exactly over the things they work in the
+    3D world, so touch, keyboard and screen readers all work. */
+export function makeUi(world: World) {
+  const room = world.room;
   const form = $<HTMLFormElement>('ask'), q = $<HTMLInputElement>('q'), search = $<HTMLButtonElement>('search');
-  const power = $<HTMLButtonElement>('power'), pill = $('pill'), play = $<HTMLButtonElement>('play'), skip = $<HTMLButtonElement>('skip');
-  const again = $<HTMLButtonElement>('again'), toast = $('toast'), back = $<HTMLButtonElement>('back'), veil = $('veil');
-  $('name').textContent = STORY.name;
-  $('asklabel').textContent = STORY.ask;
-  search.textContent = STORY.search;
-  $('routerline').textContent = STORY.routerLine;
-  $('kenya').textContent = STORY.kenya;
-  skip.textContent = SKIP;
-  again.textContent = STORY.askAgain;
-  $('toasttext').textContent = STORY.switchedOff;
-  back.textContent = STORY.turnItOn;
-  const time = $('time');
-  const tell = () => { time.textContent = new Date().toLocaleTimeString('en-GB', { timeZone: 'Africa/Nairobi', hour: '2-digit', minute: '2-digit' }); };
+  const power = $('power'), toast = $('toast'), back = $('back'), veil = $('veil'), end = $('end'), copy = $('copy');
+  const put: Record<string, string> = {
+    name: STORY.name, asklabel: STORY.ask, search: STORY.search, kenya: STORY.kenya, routerline: STORY.routerLine, power: STORY.turnOff,
+    print: STORY.print, page: STORY.pages[0], portline: STORY.portLine, isle: STORY.getOnline, tag: STORY.noSignal, sea: STORY.sea, sealine: STORY.seaLines.join(' '),
+    rackline: STORY.racks.join(' '), serverline: STORY.serverLine, code: STORY.code.join('\n'), run: STORY.run, found: `${STORY.sql.join(' ')} ${STORY.found}`,
+    dbline: `${STORY.dbLines.join(' ')} ${STORY.calls}`, work: STORY.link, thats: `${STORY.yeah} ${STORY.thatsMe}`, full: STORY.fullName, elabel: STORY.emailLabel, mail: LINKS.email,
+    copy: STORY.copy, again: STORY.askAgain, skip: SKIP, toasttext: STORY.switchedOff, back: STORY.turnItOn,
+  };
+  for (const [id, text] of Object.entries(put)) $(id).textContent = text;
+  $<HTMLAnchorElement>('work').href = LINKS.work;
+  $<HTMLAnchorElement>('mail').href = `mailto:${LINKS.email}`;
+  for (const n of ['GitHub', 'LinkedIn', 'X'] as const) { const a = $<HTMLAnchorElement>(n); a.textContent = n; a.href = LINKS[n]; }
+  const time = $('time'), tell = () => { time.textContent = kenyaTime(); };
   tell();
   setInterval(tell, 20000);
 
-  let on = true, trip!: Trip, selfTyping = true, hover = false, blink = true;
+  let on = true, trip!: Trip, selfTyping = true, touched = false, hover = false, blink = true;
 
   /* ---- the search page on the monitor ---- */
-  let stale = true;
+  let stale = true, page: 'ask' | 'answer' = 'ask', photo: HTMLImageElement | undefined;
   const redraw = () => { stale = true; }; // drawn once, with the next frame
   function drawScreen() {
     stale = false;
+    if (page === 'answer') return room.monitor.answer(photo);
     const focus = document.activeElement === q;
-    const from = q.selectionStart ?? q.value.length, to = q.selectionEnd ?? q.value.length;
-    scene.monitor.draw({
+    const a = q.selectionStart ?? q.value.length, b = q.selectionEnd ?? q.value.length;
+    room.monitor.draw({
       text: q.value, focus, hover: hover || document.activeElement === search,
-      from: focus ? from : q.value.length, to: focus ? to : q.value.length,
+      from: focus ? a : q.value.length, to: focus ? b : q.value.length,
       caret: (focus || selfTyping) && blink,
     });
   }
-  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
   async function typeItself() {
-    if (calm) { q.value = STORY.question; selfTyping = false; return redraw(); }
-    q.value = '';
-    redraw();
-    await wait(900);
+    if (touched) return;
+    if (CALM) { q.value = STORY.question; selfTyping = false; return redraw(); }
+    await wait(500);
     for (const c of STORY.question) {
       if (!selfTyping) return;
-      scene.keyboard.press(c);
+      room.keyboard.press(c);
       await wait(45);
       if (!selfTyping) return;
       q.value += c;
       redraw();
-      await wait(c === ' ' ? 130 : 85);
+      await wait(c === ' ' ? 130 : 80);
     }
-    await wait(900);
     selfTyping = false;
     redraw();
+    // phones: the trip starts by itself, unless someone wants to type
+    if (!PHONE) return;
+    await wait(1500);
+    if (!touched && trip.state === 'start') start();
   }
+  const stopTyping = () => { if (selfTyping) { selfTyping = false; q.value = STORY.question; } };
+  q.addEventListener('pointerdown', () => { touched = true; });
   q.addEventListener('focus', () => {
-    if (selfTyping) { selfTyping = false; q.value = STORY.question; }
+    touched = true;
+    stopTyping();
     q.select(); // typing replaces the question; Enter asks it as it is
     redraw();
   });
   q.addEventListener('blur', redraw);
   q.addEventListener('input', (e) => {
     const ev = e as InputEvent;
-    if (ev.inputType?.startsWith('delete')) scene.keyboard.press('Backspace');
-    else for (const c of (ev.data ?? '').slice(-2)) scene.keyboard.press(c);
+    if (ev.inputType?.startsWith('delete')) room.keyboard.press('Backspace');
+    else for (const c of (ev.data ?? '').slice(-2)) room.keyboard.press(c);
     redraw();
   });
   document.addEventListener('selectionchange', () => { if (document.activeElement === q) redraw(); });
   setInterval(() => {
     if (document.hidden || (document.activeElement !== q && !selfTyping)) { blink = true; return; }
-    blink = calm || !blink;
+    blink = CALM || !blink;
     redraw();
   }, 530);
-  search.addEventListener('pointerenter', () => { hover = true; redraw(); });
+  search.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { hover = true; redraw(); } });
   search.addEventListener('pointerleave', () => { hover = false; redraw(); });
   for (const e of ['focus', 'blur']) search.addEventListener(e, redraw);
 
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    if (selfTyping) { selfTyping = false; q.value = STORY.question; }
-    const byKey = document.activeElement === q || search.matches(':focus-visible');
-    scene.keyboard.press('Enter', 0.22);
+  function start() {
+    touched = true;
+    stopTyping();
+    if (!q.value.trim()) q.value = STORY.question;
+    if (trip.state === 'start') room.keyboard.press('Enter', 0.22);
     q.blur();
     search.blur();
     redraw();
-    start();
-    if (byKey) setTimeout(() => { if (!pill.hidden) play.focus({ preventScroll: true }); }, 700);
-  });
-
-  /* ---- the router's power ---- */
-  function setPower(v: boolean) {
-    if (on === v) return;
-    on = v;
-    scene.router.press();
-    scene.router.setPower(v);
-    toast.hidden = v;
-    power.textContent = v ? STORY.turnOff : STORY.turnOn;
-    power.setAttribute('aria-pressed', String(!v));
-    if (!v) trip.pause();
-  }
-  power.textContent = STORY.turnOff;
-  power.addEventListener('click', () => setPower(!on));
-  back.addEventListener('click', () => {
-    const had = document.activeElement === back;
-    setPower(true);
-    if (had) (power.hidden ? (pill.hidden ? again : play) : power).focus({ preventScroll: true });
-  });
-
-  /* ---- trip buttons ---- */
-  function start() {
     setPower(true); // a trip needs the router
     trip.play();
   }
-  play.addEventListener('click', () => (trip.state === 'playing' ? trip.pause() : start()));
-  skip.addEventListener('click', () => { setPower(true); trip.jump(Infinity); });
-  again.addEventListener('click', () => {
+  form.addEventListener('submit', (e) => { e.preventDefault(); start(); });
+
+  /* ---- devices ---- */
+  function setPower(v: boolean) {
+    if (on === v) return;
+    on = v;
+    room.router.press();
+    room.router.setPower(v);
+    toast.hidden = v;
+    power.textContent = v ? STORY.turnOff : STORY.turnOn;
+    power.setAttribute('aria-pressed', String(!v));
+    if (!v) trip.take();
+  }
+  power.addEventListener('click', () => setPower(!on));
+  back.addEventListener('click', () => {
     setPower(true);
-    trip.jump(0);
-    setTimeout(() => q.focus({ preventScroll: true }), 420);
+    if (!power.hidden) power.focus({ preventScroll: true });
   });
-  function changed() {
-    const s = trip.state, inPill = pill.contains(document.activeElement), atEnd = document.activeElement === again;
-    pill.inert = pill.hidden = s === 'start' || s === 'end';
-    again.hidden = s !== 'end';
-    play.textContent = s === 'playing' ? STORY.pause : STORY.goOn;
-    if (inPill && s === 'end') again.focus({ preventScroll: true });
-    if (atEnd && s === 'paused') play.focus({ preventScroll: true });
+  $('print').addEventListener('click', () => {
+    if (world.part.act.print?.() === false) return;
+    setTimeout(() => { $('page').textContent = room.printer.text; }, 800);
+  });
+  $('isle').addEventListener('click', () => {
+    if (world.part.act.isle?.() === false) return;
+    $('isle').textContent = STORY.didIt;
+    $('tag').textContent = STORY.connecting;
+    setTimeout(() => { $('tag').textContent = STORY.online; }, CALM ? 0 : 1000);
+  });
+  $('run').addEventListener('click', () => { world.part.act.run?.(); $('console').textContent = STORY.ran; });
+  copy.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(LINKS.email); copy.textContent = STORY.copied; } catch { copy.textContent = STORY.hold; }
+    setTimeout(() => { copy.textContent = STORY.copy; }, 1800);
+  });
+  const hots = [...document.querySelectorAll<HTMLElement>('.hot')];
+  for (const h of hots) {
+    h.addEventListener('click', () => trip.take());
+    h.addEventListener('focus', () => { if (h.matches(':focus-visible')) trip.take(); });
   }
 
+  /* ---- skip and ask again ---- */
+  $('skip').addEventListener('click', (e) => {
+    e.preventDefault();
+    touched = true;
+    stopTyping();
+    setPower(true);
+    trip.jump(Infinity, () => setTimeout(() => $('thats').focus({ preventScroll: true }), 100));
+  });
+  $('again').addEventListener('click', () => {
+    setPower(true);
+    trip.jump(0, () => setTimeout(() => { if (!PHONE) q.focus({ preventScroll: true }); }, 300));
+  });
+
   /* ---- lay the real controls over the 3D ones ---- */
-  const box = new Box3(), v = new Vector3();
-  function lay(el: HTMLElement, points: Vector3[], camera: Camera, least = 0) {
+  const v = new Vector3();
+  function lay(el: HTMLElement, points: Vector3[], camera: Camera, least = 44) {
     let l = 1e9, r = -1e9, t = 1e9, b = -1e9;
     for (const p of points) {
       v.copy(p).project(camera);
-      const x = ((v.x + 1) / 2) * innerWidth, y = ((1 - v.y) / 2) * innerHeight;
+      const x = ((v.x + 1) / 2) * world.width, y = ((1 - v.y) / 2) * world.height;
       l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y);
     }
     const w = Math.max(least, r - l), h = Math.max(least, b - t);
-    el.style.transform = `translate(${(l + r - w) / 2}px,${(t + b - h) / 2}px)`;
-    el.style.width = w + 'px';
-    el.style.height = h + 'px';
+    el.style.transform = `translate(${((l + r - w) / 2).toFixed(1)}px,${((t + b - h) / 2).toFixed(1)}px)`;
+    el.style.width = w.toFixed(1) + 'px';
+    el.style.height = h.toFixed(1) + 'px';
   }
-  const inputCorners = scene.monitor.corners(BOX), buttonCorners = scene.monitor.corners(BUTTON);
-  const capCorners = (cap: Mesh) => {
-    box.setFromObject(cap);
-    return [box.min.clone(), box.max.clone(), new Vector3(box.min.x, box.max.y, box.max.z), new Vector3(box.max.x, box.min.y, box.max.z)];
-  };
-  let routerCorners: Vector3[] | undefined;
+  const inputCorners = room.monitor.corners(BOX), buttonCorners = room.monitor.corners(BUTTON);
+  const deskEdge = new Vector3(0, -0.35, 4.6);
+  const show = (el: HTMLElement, yes: boolean) => { if (el.hidden === yes) el.hidden = !yes; };
 
   return {
     get power() { return on; },
-    attach(t: Trip) { trip = t; changed(); typeItself(); },
-    changed,
+    /** True while someone is typing or using a device. */
+    busy: () => !on || document.activeElement === q || !!world.part.busy?.() || !!document.activeElement?.matches('.hot:focus-visible'),
+    start,
+    attach(t: Trip) { trip = t; },
+    typeItself,
+    /** Keeps what was typed before the 3D world was ready. */
+    adopt(early: { asked: boolean; typed: boolean }) {
+      if (early.typed || early.asked) { touched = true; selfTyping = false; }
+      redraw();
+      if (early.asked) start();
+    },
+    color: '#1b2947',
+    changed() {},
     cut(change: () => void) {
       veil.classList.add('on');
       setTimeout(() => { change(); requestAnimationFrame(() => requestAnimationFrame(() => veil.classList.remove('on'))); }, 230);
     },
-    reveal() {
-      veil.classList.remove('on');
-      setTimeout(() => $('wait').remove(), 400);
+    loadPhoto() {
+      if (photo) return;
+      const i = new Image();
+      i.src = $<HTMLImageElement>('photo').dataset.src!;
+      i.decode().then(() => { photo = i; redraw(); }).catch(() => {});
     },
-    update(t: number, camera: Camera) {
-      if (stale) drawScreen();
-      const asking = t < 0.3;
-      if (form.hidden === asking) form.hidden = !asking;
-      if (asking) {
-        lay(q, inputCorners, camera, 44);
-        lay(search, buttonCorners, camera, 44);
+    update(part: Part | null, t: number, camera: Camera, veiled: number) {
+      const inRoom = part === room, home = inRoom && t >= BACK;
+      if (home !== (page === 'answer')) { page = home ? 'answer' : 'ask'; stale = true; }
+      if (stale && inRoom) drawScreen();
+      const asking = inRoom && t < 0.3;
+      show(form, asking);
+      if (asking) { lay(q, inputCorners, camera); lay(search, buttonCorners, camera); }
+      for (const h of hots) {
+        const spot = part?.hot.find((x) => x.id === h.id);
+        const near = !!spot && t > spot.from && t < spot.to && veiled < 0.3;
+        show(h, near);
+        if (near) lay(h, spot.corners(), camera);
       }
-      const near = t > 9.9 && t < 17.4;
-      if (power.hidden === near) power.hidden = !near;
-      if (near) lay(power, (routerCorners ??= capCorners(scene.router.cap)), camera, 44);
+      const ending = home && t > BACK + 1.9;
+      show(end, ending);
+      if (ending) {
+        v.copy(deskEdge).project(camera);
+        const top = ((1 - v.y) / 2) * world.height;
+        end.style.top = Math.max(8, Math.min(top, innerHeight - end.offsetHeight - 10)).toFixed(0) + 'px';
+      }
     },
   };
 }

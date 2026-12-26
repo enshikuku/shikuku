@@ -37,11 +37,11 @@ export function smooth(ts: number[], vs: number[]) {
 }
 
 export class CameraPath {
-  readonly camera = new PerspectiveCamera(32, 1, 0.1, 90);
+  camera = new PerspectiveCamera(32, 1, 0.1, 90);
   private tracks: ((t: number) => number)[] = [];
   private look = new Vector3();
 
-  constructor(private shots: Shot[], private nearestZ: number) {}
+  constructor(readonly shots: Shot[], private nearestZ = -1e9, fov = 32) { this.camera.fov = fov; }
 
   /** Works out every stop again for this window shape. */
   fit(aspect: number) {

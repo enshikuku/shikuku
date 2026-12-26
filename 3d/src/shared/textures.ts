@@ -1,5 +1,4 @@
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from 'three';
-import { COLOR } from '../story';
 
 /** Small seeded random, so the room looks the same on every visit. */
 export function random(seed: number) {
@@ -28,14 +27,6 @@ export function paint(w: number, h: number, draw: Draw, repeat?: [number, number
     t.repeat.set(...repeat);
   }
   return t;
-}
-
-function speckle(c: CanvasRenderingContext2D, w: number, h: number, n: number, alpha: number, seed: number) {
-  const r = random(seed);
-  for (let i = 0; i < n; i++) {
-    c.fillStyle = r() > 0.5 ? `rgba(255,255,255,${alpha})` : `rgba(90,60,20,${alpha})`;
-    c.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r() * 2);
-  }
 }
 
 /** Wood grain running along x. `planks` splits it into boards. */
@@ -80,21 +71,6 @@ export const wood = (base: string, dark: string, seed: number, planks = 1, repea
     }
   }, repeat);
 
-/** The cream striped wallpaper of the 2D page: 74 parts cream, 16 parts stripe. */
-export const wallpaper = (repeat: [number, number]) =>
-  paint(512, 512, (c, w, h) => {
-    c.fillStyle = COLOR.cream;
-    c.fillRect(0, 0, w, h);
-    for (let i = 0; i < 2; i++) {
-      c.fillStyle = '#ebd2a6';
-      c.fillRect((i + 74 / 90) * (w / 2), 0, (16 / 90) * (w / 2), h);
-      c.fillStyle = 'rgba(150,105,50,.16)';
-      c.fillRect((i + 74 / 90) * (w / 2), 0, 1.5, h);
-      c.fillRect((i + 1) * (w / 2) - 1.5, 0, 1.5, h);
-    }
-    speckle(c, w, h, 9000, 0.045, 4);
-  }, repeat);
-
 /** A soft dark smudge that grounds an object on a surface. */
 export const smudge = () =>
   paint(128, 128, (c) => {
@@ -116,22 +92,30 @@ export const glow = (color: string) =>
     c.fillRect(0, 0, 128, 128);
   });
 
-/** How the lamp's warm light fades over the walls. */
-export const lampGlow = () => {
-  const t = paint(256, 256, (c) => {
-    c.fillStyle = '#000';
-    c.fillRect(0, 0, 256, 256);
-    const g = c.createRadialGradient(128, 128, 0, 128, 128, 128);
-    for (let i = 0; i <= 16; i++) {
-      const d = (i / 16) * 22, k = 1 / (1 + (d / 6.5) ** 2) * (1 - (i / 16) ** 3);
-      g.addColorStop(i / 16, `rgb(${255 * k ** 0.4545},${212 * k ** 0.4545},${160 * k ** 0.4545})`);
-    }
-    c.fillStyle = g;
-    c.fillRect(0, 0, 256, 256);
-  });
-  t.channel = 1;
-  return t;
-};
+/** A soft pool of light painted on a picture. */
+export function pool(c: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number, color: string, strength: number, mix = false) {
+  c.save();
+  if (!mix) c.globalCompositeOperation = 'lighter'; // mix: warm light on blue stays warm
+  c.translate(x, y);
+  c.scale(1, ry / rx);
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, rx);
+  for (let i = 0; i <= 10; i++) {
+    const d = i / 10, k = strength * (1 - d) ** 2 * (1 + 2 * d);
+    g.addColorStop(d, `rgba(${color},${k.toFixed(4)})`);
+  }
+  c.fillStyle = g;
+  c.fillRect(-rx, -rx, rx * 2, rx * 2);
+  c.restore();
+}
+/** Fine grain, which also hides steps in dark gradients. */
+export function grain(c: CanvasRenderingContext2D, w: number, h: number, amount: number, seed: number) {
+  const d = c.getImageData(0, 0, w, h), r = random(seed);
+  for (let i = 0; i < d.data.length; i += 4) {
+    const n = (r() - 0.5) * amount;
+    d.data[i] += n; d.data[i + 1] += n; d.data[i + 2] += n;
+  }
+  c.putImageData(d, 0, 0);
+}
 
 export const dusk = () =>
   paint(64, 256, (c, w, h) => {

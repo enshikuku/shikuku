@@ -1,16 +1,17 @@
-import { Color, CylinderGeometry, DoubleSide, Group, LatheGeometry, Mesh, MeshStandardMaterial, PlaneGeometry, ShaderMaterial, TorusGeometry, Vector2 } from 'three';
-import { ground, type Materials } from '../shared/materials';
-import { add } from '../shared/shapes';
+import { Color, CylinderGeometry, DoubleSide, Group, LatheGeometry, Mesh, PlaneGeometry, ShaderMaterial, TorusGeometry, Vector2 } from 'three';
+import { CALM } from '../shared/device';
+import { finish, ground, M } from '../shared/materials';
+import { add, bake, live } from '../shared/shapes';
 
-export function makeMug(m: Materials) {
+export function makeMug() {
   const g = new Group();
-  g.position.set(5.6, 0, 0.7);
   g.rotation.y = -0.5;
   const pts = [[0, 0], [0.5, 0], [0.6, 0.05], [0.64, 0.16], [0.64, 1.3], [0.61, 1.36], [0.56, 1.3], [0.55, 0.3], [0.5, 0.2], [0, 0.2]];
-  add(g, new LatheGeometry(pts.map(([x, y]) => new Vector2(x, y)), 48), m.coral);
-  add(g, new TorusGeometry(0.36, 0.095, 14, 28, Math.PI * 1.12).rotateZ(-Math.PI * 0.56), m.coral, 0.6, 0.7, 0);
-  add(g, new CylinderGeometry(0.56, 0.56, 0.02, 32), new MeshStandardMaterial({ color: '#4a2817', roughness: 0.15 }), 0, 1.13, 0, false);
+  add(g, new LatheGeometry(pts.map(([x, y]) => new Vector2(x, y)), 40), M.coral);
+  add(g, new TorusGeometry(0.36, 0.095, 12, 24, Math.PI * 1.12).rotateZ(-Math.PI * 0.56), M.coral, 0.6, 0.7, 0);
+  add(g, new CylinderGeometry(0.56, 0.56, 0.02, 28), finish('#4a2817', 'gloss'), 0, 1.13, 0, false);
   ground(g, 0, 0, 0, 2, 2, 0.75);
+  bake(g);
 
   // steam: two soft wisps that always face the camera
   const steam = new ShaderMaterial({
@@ -29,9 +30,10 @@ export function makeMug(m: Materials) {
         #include <colorspace_fragment>
       }`,
   });
-  const s = new Mesh(new PlaneGeometry(1.5, 2.3), steam);
+  const s = live(new Mesh(new PlaneGeometry(1.5, 2.3), steam));
   s.position.set(0, 2.3, 0);
   s.renderOrder = 3;
+  s.visible = !CALM;
   g.add(s);
-  return { group: g, update: (time: number) => { steam.uniforms.t.value = time; }, still: () => { s.visible = false; } };
+  return { group: g, update: (time: number) => { steam.uniforms.t.value = time; } };
 }
