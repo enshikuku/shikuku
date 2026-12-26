@@ -52,7 +52,7 @@ async function run() {
     slow = d ? 0 : slow + dt;
     wait.hidden = slow < 0.4;
     ui.update(d ? d.part : null, w.t, world.part.camera, d ? d.veil : 1);
-    if (trip.t > 60 || trip.state === 'end') ui.loadPhoto();
+    if (trip.t > 45 || trip.state === 'end') ui.loadPhoto();
     if (shown === 1 && root.classList.contains('flat')) root.classList.remove('flat');
     if (d) world.quality.frame(ms);
   }

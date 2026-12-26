@@ -13,15 +13,15 @@ import { add, bake, live, rbox } from '../shared/shapes';
 import { backdrop } from '../shared/sky';
 import { paint, pool, random } from '../shared/textures';
 
-export const SHORE_END = 12.5;
-const SEA = -2.6, ISLE = { x: 8.2, y: SEA + 0.1, z: -1.9 }, AT = 5.4, GO = 10.4;
+export const SHORE_END = 9.9;
+const SEA = -2.6, ISLE = { x: 8.2, y: SEA + 0.1, z: -1.9 }, AT = 5.4, GO = 7.8;
 
 const SHOTS: Shot[] = [
   { t: 0, look: [-6.2, 0.3, 0], dir: [0.1, 0.12, 1], w: 5, h: 3.6, tall: { w: 3.4 } },
   { t: 1.4, look: [-5.2, -0.4, 0], dir: [0.12, 0.14, 1], w: 9, h: 7, tall: { w: 6.4 } },
   { t: 3.3, look: [-1.6, -2.6, 0], dir: [0.1, 0.14, 1], w: 8, h: 7, tall: { w: 6 } },
-  { t: AT, look: [ISLE.x - 0.2, -1.2, 0], dir: [-0.06, 0.12, 1], w: 8, h: 7, tall: { look: [ISLE.x - 0.2, -1.3, 0], w: 5.4 } },
-  { t: GO, look: [ISLE.x - 0.1, -1.2, 0], dir: [0.02, 0.11, 1], w: 7.8, h: 6.9, tall: { look: [ISLE.x - 0.1, -1.3, 0], w: 5.3 } },
+  { t: AT, look: [ISLE.x - 0.2, -1.4, 0], dir: [-0.06, 0.12, 1], w: 8, h: 7, tall: { look: [ISLE.x - 0.2, -1.3, 0], w: 5.4 } },
+  { t: GO, look: [ISLE.x - 0.1, -1.4, 0], dir: [0.02, 0.11, 1], w: 7.8, h: 6.9, tall: { look: [ISLE.x - 0.1, -1.3, 0], w: 5.3 } },
   { t: SHORE_END, look: [11.4, -6.4, 0], dir: [0.05, 0.02, 1], w: 4, h: 3.4, tall: { w: 3 } },
 ];
 

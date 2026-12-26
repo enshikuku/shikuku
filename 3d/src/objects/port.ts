@@ -3,7 +3,7 @@ import { makeEyes } from '../shared/eyes';
 import { label } from '../shared/label';
 import { finish, M } from '../shared/materials';
 import { add, bake, live, rbox } from '../shared/shapes';
-import { COLOR, rows, STORY } from '../story';
+import { COLOR, sentences, STORY } from '../story';
 import { WALL } from './room';
 
 export const PORT = { x: 38, y: -4.1, z: WALL };
@@ -29,7 +29,7 @@ export function makePort() {
   bake(g);
 
   // label tape: each strip is pulled out from the left
-  const lines = rows(STORY.portLine, 16);
+  const lines = sentences(STORY.portLine, 16);
   const strips = lines.map((line, i) => {
     const w = 0.5 + line.length * 0.292;
     const s = label({ lines: [line], w, h: 0.78, size: 0.56, back: COLOR.amber, round: 0.05 });

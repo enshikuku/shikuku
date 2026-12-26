@@ -15,18 +15,18 @@ import { makeLeds } from '../shared/leds';
 import { finish, ground, M } from '../shared/materials';
 import { add, bake, live, rbox } from '../shared/shapes';
 import { grain, paint, pool } from '../shared/textures';
-import { COLOR, rows, STORY } from '../story';
+import { COLOR, rows, sentences, STORY } from '../story';
 
 const FLOOR = -3.6, WALL = -4, EX = 12.5, DX = 25;
-const SERVER = 1.6, CODE_AT = 8, DB = 17.2, GO = 22.6;
-export const HALL_END = 24.6;
+const SERVER = 1.6, CODE_AT = 5.7, DB = 10.5, GO = 13;
+export const HALL_END = 15;
 
 const SHOTS: Shot[] = [
   { t: 0, look: [-3.6, -0.6, 0], dir: [0.1, 0.1, 1], w: 7, h: 6.6, tall: { w: 6 } },
   { t: SERVER, look: [0, 0, 0], dir: [-0.06, 0.08, 1], w: 7, h: 6.7, tall: { w: 6.1 } },
-  { t: 6.2, look: [0, 0, 0], dir: [0.04, 0.07, 1], w: 6.9, h: 6.6, tall: { w: 6 } },
+  { t: 3.9, look: [0, 0, 0], dir: [0.04, 0.07, 1], w: 6.9, h: 6.6, tall: { w: 6 } },
   { t: CODE_AT, look: [EX, 0.35, 0], dir: [-0.04, 0.05, 1], w: 7.6, h: 6.9, tall: { w: 6.35 } },
-  { t: 15, look: [EX, 0.35, 0], dir: [0.03, 0.04, 1], w: 7.5, h: 6.8, tall: { w: 6.25 } },
+  { t: 8.3, look: [EX, 0.35, 0], dir: [0.03, 0.04, 1], w: 7.5, h: 6.8, tall: { w: 6.25 } },
   { t: DB, look: [DX, 0.35, 0], dir: [-0.03, 0.1, 1], w: 8, h: 8.2, tall: { w: 6.4 } },
   { t: GO, look: [DX, 0.35, 0], dir: [0.02, 0.09, 1], w: 7.8, h: 8, tall: { w: 6.3 } },
   { t: HALL_END, look: [DX + 6.2, -1.6, WALL], dir: [0, 0.05, 1], w: 1, h: 1 },
@@ -85,7 +85,7 @@ export function makeHall(env: Texture | null): Part {
   sName.position.set(0, 1.08, f + 0.058);
   sv.add(sName);
   add(sv, rbox(5, 2.26, 0.14, 0.06, 3), M.rubber, 0, -0.68, f + 0.03, false);
-  const sLcd = makeLcd({ lines: rows(STORY.serverLine, 18), w: 4.8, h: 2.06, size: 0.52, row: 0.46 });
+  const sLcd = makeLcd({ lines: sentences(STORY.serverLine, 17), w: 4.8, h: 2.06, size: 0.64, row: 0.58 });
   sLcd.mesh.position.set(0, -0.68, f + 0.106);
   sv.add(live(sLcd.mesh));
   const sLeds = makeLeds(Array.from({ length: 10 }, (_, i): [number, number, number] => [-1.98 + i * 0.44, -2.16, f + 0.06]), 0.075);
@@ -127,28 +127,33 @@ export function makeHall(env: Texture | null): Part {
   g.add(ed);
 
   /* ---- database ---- */
-  const db = new Group(), R = 2.75, tier = 1.3;
+  const db = new Group(), R = 2.75;
   db.position.set(DX, 0, 0);
-  const shades = ['#2a8f7a', '#23806d', '#1c705f'], arc = 1.98;
-  const texts = [...STORY.dbLines.map((l) => rows(l, 22)), [STORY.calls, `${STORY.link}.`]];
-  let linkBox: Mesh | undefined;
-  const layers = texts.map((lines, i) => {
-    const y = 0.55 - i * (tier + 0.1);
-    add(db, new CylinderGeometry(R, R, tier, 56), finish(shades[i]), 0, y, 0);
-    add(db, new CylinderGeometry(R + 0.05, R + 0.05, 0.09, 56), finish('#0f3a34'), 0, y - tier / 2 - 0.05, 0);
-    const w = R * arc, front = () => new CylinderGeometry(R + 0.015, R + 0.015, tier - 0.06, 28, 1, true, -arc / 2, arc);
-    const l = label({ lines, w, h: tier - 0.06, size: 0.41, row: 0.53, color: '#ffffff' }, front());
-    if (i === 2) { // underlined, like the link it is
-      const c = l.ctx, t = c.measureText(lines[1]).width;
-      c.fillRect(w / 2 - t / 2, 1.08, t - 0.1, 0.04);
-      linkBox = new Mesh(new PlaneGeometry(4, 0.66));
-      linkBox.position.set(0, y - 0.24, R);
+  const arc = 1.98;
+  let linkBox: Mesh | undefined, y = 1.2;
+  // the whole line, the link, and one plain layer below them
+  const layers = [
+    { lines: rows(STORY.dbLine, 21), h: 1.92, size: 0.43, shade: '#2a8f7a' },
+    { lines: [STORY.link], h: 1.15, size: 0.5, shade: '#23806d' },
+    { lines: [], h: 0.83, size: 0.4, shade: '#1c705f' },
+  ].map(({ lines, h, size, shade }, i) => {
+    y -= h / 2;
+    add(db, new CylinderGeometry(R, R, h, 56), finish(shade), 0, y, 0);
+    add(db, new CylinderGeometry(R + 0.05, R + 0.05, 0.09, 56), finish('#0f3a34'), 0, y - h / 2 - 0.05, 0);
+    const w = R * arc, front = new CylinderGeometry(R + 0.015, R + 0.015, h - 0.06, 28, 1, true, -arc / 2, arc);
+    const l = label({ lines, w, h: h - 0.06, size, row: 0.55, color: '#ffffff' }, front);
+    if (i === 1) { // underlined, like the link it is
+      const c = l.ctx, t = c.measureText(lines[0]).width;
+      c.fillRect(w / 2 - t / 2, h / 2 + 0.2, t, 0.045);
+      linkBox = new Mesh(new PlaneGeometry(4.4, 0.8));
+      linkBox.position.set(0, y, R);
       linkBox.visible = false;
       db.add(live(linkBox));
     }
     l.mesh.position.y = y;
     l.mesh.renderOrder = 2;
     db.add(live(l.mesh));
+    y -= h / 2 + 0.1;
     return { mat: l.mesh.material as MeshBasicMaterial, k: 0 };
   });
   add(db, new CylinderGeometry(R, R, 0.14, 56), finish('#57d0b3'), 0, 1.27, 0);
@@ -182,14 +187,14 @@ export function makeHall(env: Texture | null): Part {
   bake(g);
   scene.add(g);
 
-  const y = FLOOR + 0.12;
+  y = FLOOR + 0.12;
   const runs = [
     makeCable([[-14, y, 0.6], [-9, y, 0.8], [-5.5, y, 0.7], [-3.9, -3, 0.5], [-2.95, -2.2, 0.3]], 90, 0.12),
     makeCable([[2.95, -2.2, 0.3], [3.9, -3, 0.6], [5.6, y, 0.8], [8.4, y, 0.6], [10.6, y, 0.1], [11.9, -3.2, -0.5], [EX, -2.2, -0.5]], 90, 0.12),
     makeCable([[EX, -2.2, -0.5], [13.4, -3.2, -0.4], [15, y, 0.4], [18, y, 0.8], [20.6, y, 0.7], [21.8, -3.1, 0.4], [DX - R - 0.05, -2.4, 0.2]], 90, 0.12),
     makeCable([[DX + R + 0.05, -2.4, 0.2], [28.7, -3.1, 0.2], [29.6, y, -0.4], [30.5, -3.2, -1.9], [DX + 6.15, -2, -3], [DX + 6.2, -1.6, WALL + 0.2]], 80, 0.12),
   ];
-  const line = makeLine(runs, smooth([0, SERVER, 6.4, CODE_AT, 15.1, DB, GO, HALL_END], [0.45, 1, 1, 2, 2, 3, 3, 3.98]));
+  const line = makeLine(runs, smooth([0, SERVER, 4.1, CODE_AT, 8.4, DB, GO, HALL_END], [0.45, 1, 1, 2, 2, 3, 3, 3.98]));
   scene.add(line.group);
 
   scene.add(new HemisphereLight('#b9ccf5', '#4a5d8c', PHONE ? 1.95 : 1.5));
@@ -198,7 +203,7 @@ export function makeHall(env: Texture | null): Part {
   scene.add(key);
 
   const path = new CameraPath(SHOTS, WALL + 0.7);
-  let asked = false;
+  let asked = false, known = 0; // seconds since the database was reached
   return {
     scene, camera: path.camera,
     fit(a) { path.fit(a); },
@@ -220,14 +225,15 @@ export function makeHall(env: Texture | null): Part {
       run.update(dt);
       dEyes.update(dt, c && on, at);
       sql.update(dt, time, c, on);
+      known = c && on ? known + dt : 0;
       found.mesh.visible = c && on && sql.done;
       layers.forEach((l, i) => {
-        l.k += ((c && on && t > DB + 0.9 + i * 0.75 ? 1 : 0.12) - l.k) * Math.min(1, dt * 6);
+        l.k += ((c && on && known > 0.9 + i * 0.75 ? 1 : 0.12) - l.k) * Math.min(1, dt * 6);
         l.mat.opacity = l.k;
       });
     },
     hot: [
-      { id: 'run', from: CODE_AT - 0.8, to: 16, corners: () => corners(run.group) },
+      { id: 'run', from: CODE_AT - 0.8, to: 9.3, corners: () => corners(run.group) },
       { id: 'work', from: DB - 0.6, to: GO + 0.7, corners: () => corners(linkBox!) },
     ],
     act: { run() { asked = true; ran.restart(); run.press(); } },

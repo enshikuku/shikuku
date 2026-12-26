@@ -20,9 +20,9 @@ export function makeUi(world: World) {
   const power = $('power'), toast = $('toast'), back = $('back'), veil = $('veil'), end = $('end'), copy = $('copy');
   const put: Record<string, string> = {
     name: STORY.name, asklabel: STORY.ask, search: STORY.search, kenya: STORY.kenya, routerline: STORY.routerLine, power: STORY.turnOff,
-    print: STORY.print, page: STORY.pages[0], portline: STORY.portLine, isle: STORY.getOnline, tag: STORY.noSignal, sea: STORY.sea, sealine: STORY.seaLines.join(' '),
-    rackline: STORY.racks.join(' '), serverline: STORY.serverLine, code: STORY.code.join('\n'), run: STORY.run, found: `${STORY.sql.join(' ')} ${STORY.found}`,
-    dbline: `${STORY.dbLines.join(' ')} ${STORY.calls}`, work: STORY.link, thats: `${STORY.yeah} ${STORY.thatsMe}`, full: STORY.fullName, elabel: STORY.emailLabel, mail: LINKS.email,
+    print: STORY.print, page: STORY.pages[0], portline: STORY.portLine, isle: STORY.getOnline, tag: STORY.islandLine, sea: STORY.sea, sealine: STORY.seaLine,
+    rackline: STORY.rackLine, serverline: STORY.serverLine, code: STORY.code.join('\n'), run: STORY.run, found: `${STORY.sql.join(' ')} ${STORY.found}`,
+    dbline: STORY.dbLine, work: STORY.link, thats: `${STORY.yeah} ${STORY.thatsMe}`, full: STORY.fullName, elabel: STORY.emailLabel, mail: LINKS.email,
     copy: STORY.copy, again: STORY.askAgain, skip: SKIP, toasttext: STORY.switchedOff, back: STORY.turnItOn,
   };
   for (const [id, text] of Object.entries(put)) $(id).textContent = text;
@@ -130,7 +130,6 @@ export function makeUi(world: World) {
   $('isle').addEventListener('click', () => {
     if (world.part.act.isle?.() === false) return;
     $('isle').textContent = STORY.didIt;
-    $('tag').textContent = STORY.connecting;
     setTimeout(() => { $('tag').textContent = STORY.online; }, CALM ? 0 : 1000);
   });
   $('run').addEventListener('click', () => { world.part.act.run?.(); $('console').textContent = STORY.ran; });

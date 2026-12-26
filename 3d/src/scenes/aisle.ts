@@ -10,22 +10,25 @@ import { makeLeds } from '../shared/leds';
 import { finish, M } from '../shared/materials';
 import { add, bake, live, rbox } from '../shared/shapes';
 import { glow, grain, paint, pool } from '../shared/textures';
-import { STORY } from '../story';
+import { sentences, STORY } from '../story';
 
 const GAP = 15, FLOOR = -3.2, RACK = { w: 2.75, h: 6.2, d: 2 }, SIDE = 1.95;
-const T = [1.7, 5, 8.3], HOLD = 2.2;
-export const AISLE_END = 12.4;
+const T = [1.7, 4.6, 6.6], GO = [3, 5, 9]; // the signal stops at each pair of racks
+export const AISLE_END = 11;
 
 const SHOTS: Shot[] = [
   { t: 0, look: [0, 0.6, 5], dir: [0, 0.05, 1], w: 6.4, h: 6.6, tall: { w: 6.4 } },
   ...T.flatMap((t, i): Shot[] => [
-    { t, look: [0, 0.35, -i * GAP], dir: [-0.02, 0.05, 1], w: 7.4, h: 7, tall: { w: 6.75 } },
-    { t: t + HOLD, look: [0, 0.35, -i * GAP], dir: [0.02, 0.045, 1], w: 7.2, h: 6.8, tall: { w: 6.65 } },
+    { t, look: [0, 0.35, -i * GAP], dir: [-0.02, 0.05, 1], w: 7.4, h: 7, tall: { w: 6.85 } },
+    { t: GO[i], look: [0, 0.35, -i * GAP], dir: [0.02, 0.045, 1], w: 7.2, h: 6.8, tall: { w: 6.75 } },
   ]),
-  { t: AISLE_END, look: [0, 0, -2 * GAP - 9], dir: [0, 0.02, 1], w: 2, h: 2.2 },
+  // out under the wide screen, along the cable
+  { t: AISLE_END - 1, look: [0, -1.15, -2 * GAP], dir: [0, 0, 1], w: 2, h: 2.9, tall: { w: 1.5 } },
+  { t: AISLE_END, look: [0, -1.15, -2 * GAP - 9], dir: [0, 0, 1], w: 1, h: 2.2 },
 ];
 
-/** A dark aisle. The racks light up in reading order, left then right. */
+/** A dark aisle. The racks wake up as the signal passes, and the last two
+    carry one wide screen with the words. */
 export function makeAisle(env: Texture | null): Part {
   const scene = new Scene(), g = new Group();
   scene.background = new Color('#0b1428');
@@ -52,7 +55,7 @@ export function makeAisle(env: Texture | null): Part {
 
   // the featured racks turn towards the visitor
   const leds: [number, number, number][] = [], body = finish('#aebbd2'), unit = finish('#1b2a4b'), dark = finish('#101a33', 'matte');
-  const racks = STORY.racks.map((text, i) => {
+  const racks = Array.from({ length: 6 }, (_, i) => {
     const left = i % 2 === 0, k = new Group(), f = RACK.d / 2;
     k.position.set((left ? -1 : 1) * SIDE, FLOOR + RACK.h / 2 + 0.1, -Math.floor(i / 2) * GAP);
     k.rotation.y = left ? 0.16 : -0.16;
@@ -66,14 +69,24 @@ export function makeAisle(env: Texture | null): Part {
     const eyes = makeEyes(0.3, 0.78, '#5b74a6');
     eyes.group.position.set(0, 2.2, f + 0.04);
     k.add(eyes.group);
-    const lcd = makeLcd({ lines: [text], w: RACK.w - 0.42, h: 1, size: 0.4, row: 0.6, speed: 0.05 });
-    lcd.mesh.position.set(0, 0.75, f + 0.116);
-    k.add(live(lcd.mesh));
+    // its own little screen shows only dots of light
+    const dots = makeLeds(Array.from({ length: 27 }, (_, n): [number, number, number] => [-0.96 + (n % 9) * 0.24, 0.45 + Math.floor(n / 9) * 0.3, f + 0.115]), 0.05);
+    k.add(live(dots.mesh));
     const lights = makeLeds([-0.62, -1.14, -1.66, -2.18, -2.7].flatMap((y) => [0.2, 0.44, 0.68, 0.92].map((x): [number, number, number] => [x, y, f + 0.13])), 0.055);
     k.add(live(lights.mesh));
     g.add(k);
-    return { eyes, lcd, lights };
+    return { eyes, dots, lights };
   });
+
+  // one wide screen across the last two
+  const wide = new Group();
+  wide.position.set(0, 0.8, -2 * GAP + 1.46);
+  add(wide, rbox(6.3, 2.06, 0.16, 0.07, 3), M.rubber);
+  add(wide, rbox(6.38, 2.14, 0.1, 0.05, 2), body, 0, 0, -0.05);
+  const lcd = makeLcd({ lines: sentences(STORY.rackLine, 17), w: 6.12, h: 1.88, size: 0.8, row: 0.76, speed: 0.045 });
+  lcd.mesh.position.z = 0.086;
+  wide.add(live(lcd.mesh));
+  g.add(wide);
 
   // plain racks along both walls, far enough back to stay quiet
   for (let z = 6; z > -46; z -= 3) for (const s of [-1, 1]) {
@@ -101,7 +114,7 @@ export function makeAisle(env: Texture | null): Part {
   const y = FLOOR + 0.12;
   const run = makeCable([[0.3, y, 26], [-0.2, y, 18], [0.2, y, 10], [0.25, y, 2], [-0.2, y, -4], [0.22, y, -10], [-0.2, y, -16], [0.2, y, -22], [-0.15, y, -28], [0, y, -34], [0, y, -40]], 240, 0.13);
   const near = T.map((_, i) => run.where((p) => p.z < -i * GAP + 1.5));
-  const line = makeLine([run], smooth([0, ...T.flatMap((t) => [t, t + HOLD]), AISLE_END], [run.where((p) => p.z < 7), ...near.flatMap((u) => [u, u + 0.004]), 0.95]), '?', 0.3);
+  const line = makeLine([run], smooth([0, ...T.flatMap((t, i) => [t, GO[i]]), AISLE_END], [run.where((p) => p.z < 7), ...near.flatMap((u) => [u, u + 0.004]), 0.95]), '?', 0.3);
   scene.add(line.group);
   scene.add(new HemisphereLight('#9db7ee', '#2b3c66', PHONE ? 1.7 : 1.35));
   const key = new DirectionalLight('#cfdcff', 1.25);
@@ -120,9 +133,10 @@ export function makeAisle(env: Texture | null): Part {
       racks.forEach((r, i) => {
         const lit = t >= T[i >> 1] - 0.25 + (i % 2) * 0.75; // left first, then right
         r.eyes.update(dt, lit && on, line.signal.position);
-        r.lcd.update(dt, time, lit, on);
+        r.dots.update(time, lit && on);
         r.lights.update(time, lit && on);
       });
+      lcd.update(dt, time, t >= T[2] - 0.25, on);
     },
     hot: [], act: {},
   };

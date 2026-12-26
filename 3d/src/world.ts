@@ -9,10 +9,10 @@ type Id = 'room' | 'shore' | 'sea' | 'aisle' | 'hall';
     enters it; `out` is the colour the picture passes through on leaving. */
 const ROUTE: { id: Id; at: number; long: number; out: string; stops: number[] }[] = [
   { id: 'room', at: 0, long: OUT, out: '#0a1222', stops: [0, ROUTER_AT + 1.5, PRINT_AT + 3, PORT_AT + 2.5] },
-  { id: 'shore', at: 0, long: 12.5, out: '#1f7199', stops: [1.6, 7.5] },
-  { id: 'sea', at: 0, long: 14.6, out: '#0a1222', stops: [3.5, 7.4, 11.2] },
-  { id: 'aisle', at: 0, long: 12.4, out: '#2a4580', stops: [3, 6.4, 9.7] },
-  { id: 'hall', at: 0, long: 24.6, out: '#fdfdfb', stops: [4, 12, 20.5] },
+  { id: 'shore', at: 0, long: 9.9, out: '#1f7199', stops: [1.6, 7.5] },
+  { id: 'sea', at: 0, long: 8.6, out: '#0a1222', stops: [3.5, 7.4, 11.2] },
+  { id: 'aisle', at: 0, long: 11, out: '#2a4580', stops: [3, 6.4, 9.7] },
+  { id: 'hall', at: 0, long: 15, out: '#fdfdfb', stops: [4, 12, 20.5] },
   { id: 'room', at: BACK, long: DONE - BACK, out: '', stops: [] },
 ];
 const from = ROUTE.map((_, i) => ROUTE.slice(0, i).reduce((s, r) => s + r.long, 0));

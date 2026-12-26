@@ -7,7 +7,7 @@ export const STORY = {
   search: 'Search',
   kenya: 'Kenya',
   router: 'router',
-  routerLine: "Shikuku? Oh, he's like the IT guy.",
+  routerLine: "Shikuku? That's the IT guy.",
   turnOff: 'Turn off',
   turnOn: 'Turn on',
   switchedOff: 'You switched off the router.',
@@ -16,34 +16,23 @@ export const STORY = {
   printer: 'printer',
   print: 'Print',
   pages: [
-    'He can fix me. But not because of his computer science degree.',
+    "He can fix me. His degree didn't teach him that.",
     "Test page. If you can read this, I'm fixed.",
     'Paper jam! Just kidding.',
     'Save some ink for the others, please.',
   ],
   port: 'port',
-  portLine: 'He does have the degree, though. I checked.',
+  portLine: 'Computer science degree. I checked.',
   getOnline: 'Get them online',
-  connecting: 'connecting...',
+  islandLine: 'No signal here. He keeps asking why.',
   online: "I'm online!",
   didIt: 'You did it',
   sea: 'the internet, under the sea',
-  seaLines: [
-    'He keeps asking how you can talk',
-    'to someone anywhere on earth, and',
-    "why some places still can't.",
-  ],
+  seaLine: 'I reach the whole world. He wants to know how.',
   centre: 'data centre',
-  racks: [
-    'He loves',
-    'the internet,',
-    'servers and',
-    'everything',
-    'involved',
-    'in it.',
-  ],
+  rackLine: 'He loves servers. We love him back.',
   server: 'server',
-  serverLine: 'He builds websites and systems. They live on machines like me.',
+  serverLine: 'He builds things. I keep them running.',
   file: 'shikuku.ts',
   run: 'Run',
   code: [
@@ -73,11 +62,7 @@ export const STORY = {
     "WHERE name = 'Shikuku';",
   ],
   found: '1 row found',
-  dbLines: [
-    "Found him. He's researching why people",
-    'start, finish or leave digital systems.',
-  ],
-  calls: 'He calls it',
+  dbLine: 'He studies why people finish things online, or give up.',
   link: 'Systems that work',
   ok: '200 OK',
   thatsMe: "that's me",
@@ -113,7 +98,7 @@ export const COLOR = {
   led: '#7dffb0',
 };
 
-/** Breaks a line into rows of about the same length. */
+/** Breaks a line into rows. */
 export function rows(line: string, most: number) {
   const out: string[] = [''];
   for (const word of line.split(' ')) {
@@ -123,3 +108,6 @@ export function rows(line: string, most: number) {
   }
   return out;
 }
+
+/** The same, but every sentence starts on a new row. */
+export const sentences = (line: string, most: number) => line.split(/(?<=[.?!]) /).flatMap((l) => rows(l, most));

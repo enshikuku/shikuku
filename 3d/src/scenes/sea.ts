@@ -11,20 +11,18 @@ import { finish, M } from '../shared/materials';
 import { add, bake, live, rbox } from '../shared/shapes';
 import { backdrop } from '../shared/sky';
 import { glow, grain, paint, pool, random } from '../shared/textures';
-import { COLOR, rows, STORY } from '../story';
+import { COLOR, rows, sentences, STORY } from '../story';
 
-const X = [0, 12.5, 25], Y = [0.4, -0.2, 0.3], W = 5.3, SAND = -4.2;
-const T = [2.4, 6.2, 10]; // the signal reaches each joint
-const HOLD = 2.3;
-export const SEA_END = 14.6;
+/* One big joint carries the words. The small one is only a joint. */
+const JOINTS = [{ x: 0, y: 0.4, w: 5.8, h: 3.4 }, { x: 9.8, y: -0.4, w: 2.6, h: 1.15 }], SAND = -4.2, PIPE = 18.4;
+const AT = 2.4, GO = 4.9; // the signal waits at the words
+export const SEA_END = 8.6;
 
 const SHOTS: Shot[] = [
   { t: 0, look: [-4.6, 1.8, 0], dir: [0.12, 0.05, 1], w: 7.5, h: 6.4, tall: { w: 5.8 } },
-  ...X.flatMap((x, i): Shot[] => [
-    { t: T[i], look: [x, Y[i] + (i ? 0.1 : 0.7), 0], dir: [-0.06, 0.07, 1], w: 7.4, h: 6, tall: { w: 6.1 } },
-    { t: T[i] + HOLD, look: [x + 0.15, Y[i] + (i ? 0.1 : 0.7), 0], dir: [0.04, 0.06, 1], w: 7.2, h: 5.9, tall: { w: 6 } },
-  ]),
-  { t: SEA_END, look: [36.4, -1.6, -2.4], dir: [-0.12, 0.06, 1], w: 1.7, h: 1.7 },
+  { t: AT, look: [0, 0.95, 0], dir: [-0.06, 0.07, 1], w: 7.6, h: 7.1, tall: { w: 6.9 } },
+  { t: GO, look: [0.15, 0.95, 0], dir: [0.04, 0.06, 1], w: 7.5, h: 7, tall: { w: 6.8 } },
+  { t: SEA_END, look: [PIPE, -1.6, -2.4], dir: [-0.12, 0.06, 1], w: 1.7, h: 1.7 },
 ];
 
 function makeFish(color: string, k: number) {
@@ -40,7 +38,7 @@ function makeFish(color: string, k: number) {
   return bake(f) as Group;
 }
 
-/** On the seabed: one cable, and a few words on each of its joints. */
+/** On the seabed: one cable, and its words on one big joint. */
 export function makeSea(env: Texture | null): Part {
   const scene = new Scene(), g = new Group();
   scene.background = new Color('#11587f');
@@ -70,35 +68,40 @@ export function makeSea(env: Texture | null): Part {
     }
   }
 
-  // the joints that carry the words
-  const lamps = X.map((x, i) => {
+  // the joints
+  JOINTS.forEach(({ x, y, w, h }, i) => {
     const j = new Group();
-    j.position.set(x, Y[i], 0);
-    j.rotation.z = [0.02, -0.018, 0.015][i];
-    add(j, rbox(W, 1.85, 1.5, 0.42, 5), finish('#f2f6fb'));
+    j.position.set(x, y, 0);
+    j.rotation.z = i ? -0.03 : 0.012;
+    add(j, rbox(w, h, 1.5, 0.42, 5), finish('#f2f6fb'));
     for (const s of [-1, 1]) {
-      add(j, rbox(0.2, 1.91, 1.56, 0.09, 3), M.amber, s * (W / 2 - 0.4), 0, 0);
-      add(j, new CylinderGeometry(0.3, 0.62, 0.75, 20).rotateZ(-s * Math.PI / 2), M.slate, s * (W / 2 + 0.3), 0, 0);
-      add(j, new CylinderGeometry(0.09, 0.09, 9, 8), finish('#4c5f80', 'matte'), s * 1.4, -4.6, -0.2, false);
+      add(j, rbox(0.2, h + 0.06, 1.56, 0.09, 3), M.amber, s * (w / 2 - 0.4), 0, 0);
+      add(j, new CylinderGeometry(0.3, 0.62, 0.75, 20).rotateZ(-s * Math.PI / 2), M.slate, s * (w / 2 + 0.3), 0, 0);
+      add(j, new CylinderGeometry(0.09, 0.09, 9, 8), finish('#4c5f80', 'matte'), s * w * 0.27, -4.6, -0.2, false);
     }
     g.add(j);
-    const lines = rows(STORY.seaLines[i], 19);
-    const dark = label({ lines, w: 4.36, h: 1.6, size: 0.43, row: 0.6, back: '#f2f6fb', color: '#c3cddb' });
-    const lit = label({ lines, w: 4.36, h: 1.6, size: 0.43, row: 0.6, back: '#fffdf4' });
-    for (const [n, l] of [dark, lit].entries()) { l.mesh.position.set(0, 0, 0.757 + n * 0.006); j.add(live(l.mesh)); }
-    (lit.mesh.material as MeshBasicMaterial).transparent = true;
-    for (const m of [dark, lit]) (m.mesh.material as MeshBasicMaterial).fog = false;
-    return { mat: lit.mesh.material as MeshBasicMaterial, k: 0 };
   });
+  const words = (color: string, back: string, z: number) => {
+    const l = label({ lines: sentences(STORY.seaLine, 12), w: 4.8, h: 3.1, size: 0.62, row: 0.73, back, color });
+    l.mesh.position.set(JOINTS[0].x, JOINTS[0].y, z);
+    l.mesh.rotation.z = 0.012;
+    const m = l.mesh.material as MeshBasicMaterial;
+    m.fog = false;
+    g.add(live(l.mesh));
+    return m;
+  };
+  words('#c3cddb', '#f2f6fb', 0.757);
+  const lamp = { mat: words(COLOR.ink, '#fffdf4', 0.763), k: 0 };
+  lamp.mat.transparent = true;
   const name = label({ lines: rows(STORY.sea, 14), w: 4.6, h: 1.5, size: 0.56, row: 0.68, color: '#eafaff' });
-  name.mesh.position.set(X[0], 3, -0.4);
+  name.mesh.position.set(0, 3.2, -0.4);
   (name.mesh.material as MeshBasicMaterial).fog = false;
   name.mesh.renderOrder = 4;
   g.add(live(name.mesh));
 
   // the way out: a pipe in the rock
   const rock = new Group();
-  rock.position.set(36.4, -1.6, -2.6);
+  rock.position.set(PIPE, -1.6, -2.6);
   add(rock, new SphereGeometry(4.4, 18, 12).scale(1.15, 1.15, 0.7), finish('#46607c', 'matte'), 0.3, -0.6, -2.9);
   add(rock, new SphereGeometry(2.4, 14, 10), finish('#57718d', 'matte'), -3.2, -2.2, -1.6);
   add(rock, new SphereGeometry(2, 14, 10), finish('#516a86', 'matte'), 3.5, -2.3, -1.2);
@@ -109,17 +112,13 @@ export function makeSea(env: Texture | null): Part {
   bake(g);
   scene.add(g);
 
-  const sag = (a: number, b: number, i: number): [number, number, number][] => {
-    const w = b - a, y0 = Y[i], y1 = Y[i + 1];
-    return [[a + W / 2 + 0.6, y0, 0], [a + W / 2 + 1.2, y0 - 0.2, 0], [a + w / 2, -1.5, 0.15], [b - W / 2 - 1.2, y1 - 0.2, 0], [b - W / 2 - 0.6, y1, 0]];
-  };
+  const [big, small] = JOINTS, right = big.x + big.w / 2 + 0.6, left = small.x - small.w / 2 - 0.6, out = small.x + small.w / 2 + 0.6;
   const runs = [
-    makeCable([[-13, 6.5, -1], [-9.6, 3.2, -0.5], [-6.4, 1.2, 0], [-4, Y[0] + 0.1, 0], [X[0] - W / 2 - 0.6, Y[0], 0]], 90, 0.17),
-    makeCable(sag(X[0], X[1], 0), 90, 0.17), makeCable(sag(X[1], X[2], 1), 90, 0.17),
-    makeCable([[X[2] + W / 2 + 0.6, Y[2], 0], [X[2] + 4.4, -0.3, 0.1], [X[2] + 7, -1.9, 0.6], [34.4, -2.5, 0.6], [36.1, -2.1, -0.7], [36.4, -1.8, -2.4]], 90, 0.17),
+    makeCable([[-13, 6.5, -1], [-9.6, 3.2, -0.5], [-6.4, 1.2, 0], [-4.6, big.y + 0.1, 0], [big.x - big.w / 2 - 0.6, big.y, 0]], 90, 0.17),
+    makeCable([[right, big.y, 0], [right + 0.7, big.y - 0.2, 0], [(right + left) / 2, -1.3, 0.15], [left - 0.6, small.y - 0.2, 0], [left, small.y, 0]], 60, 0.17),
+    makeCable([[out, small.y, 0], [out + 1.2, -0.8, 0.1], [out + 2.9, -1.9, 0.5], [PIPE - 2, -2.5, 0.6], [PIPE - 0.3, -2.1, -0.7], [PIPE, -1.8, -2.4]], 70, 0.17),
   ];
-  const [a, b, c] = T;
-  const line = makeLine(runs, smooth([0, a, a + HOLD, b, b + HOLD, c, c + HOLD, SEA_END], [0.22, 1, 1, 2, 2, 3, 3, 3.98]));
+  const line = makeLine(runs, smooth([0, AT, GO, 6.7, SEA_END], [0.22, 1, 1, 2, 2.98]));
   scene.add(line.group);
 
   // light from above, drifting dust and three fish
@@ -166,10 +165,8 @@ export function makeSea(env: Texture | null): Part {
     signalAt: (t) => line.at(t),
     update({ t, time, dt, on }) {
       const s = line.update(t, on, time, path.camera);
-      lamps.forEach((l, i) => {
-        l.k += ((on && s >= i + 0.98 ? 1 : 0) - l.k) * Math.min(1, dt * 5);
-        l.mat.opacity = l.k;
-      });
+      lamp.k += ((on && s >= 0.98 ? 1 : 0) - lamp.k) * Math.min(1, dt * 5);
+      lamp.mat.opacity = lamp.k;
       const now = CALM ? 3 : time;
       rays.forEach((m, i) => { (m.material as MeshBasicMaterial).opacity = 0.15 + 0.09 * Math.sin(now * 0.5 + i * 1.7); });
       motes.position.set(Math.sin(now * 0.11) * 0.6, Math.sin(now * 0.17) * 0.5, 0);

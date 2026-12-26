@@ -21,7 +21,7 @@ import { PHONE } from '../shared/device';
 
 /* The desk, the router, the printer and the port on the wall. The trip starts
    here at 0 and comes back at BACK. */
-export const LEAVE = 2.2, ROUTER_AT = 9.2, PRINT_AT = 16.6, PORT_AT = 25.6, OUT = 31, BACK = 40, DONE = 44;
+export const LEAVE = 2.2, ROUTER_AT = 9.2, PRINT_AT = 15.2, PORT_AT = 20.9, OUT = 24.6, BACK = 40, DONE = 43;
 
 export const SHOTS: Shot[] = [
   { t: 0, look: [0, 2.5, 0], dir: [0, 0.16, 1], w: 13, h: 8.5, upright: 13, tall: { look: [0, 2.45, 0], dir: [0, 0.26, 1], w: 6.9 } },
@@ -30,13 +30,13 @@ export const SHOTS: Shot[] = [
   { t: 5, look: [2.2, -0.9, -4], dir: [0.9, 0.52, -0.1], w: 5, h: 5.6, tall: { w: 4.4 } },
   { t: 7.2, look: [6.6, -4.3, -5.4], dir: [0.72, 0.36, 0.62], w: 6, h: 5.6, tall: { w: 5 } },
   { t: ROUTER_AT - 0.1, look: [ROUTER.x, -2.2, ROUTER.z], dir: [-0.05, 0.17, 1], w: 6.6, h: 4.5, tall: { w: 5.7 } },
-  { t: 12.7, look: [ROUTER.x, -2.2, ROUTER.z], dir: [0.02, 0.16, 1], w: 6.4, h: 4.35, tall: { w: 5.6 } },
-  { t: 14.6, look: [20.6, -4.6, -5], dir: [0.12, 0.24, 1], w: 6.6, h: 5.6, tall: { w: 5.4 } },
+  { t: 11.3, look: [ROUTER.x, -2.2, ROUTER.z], dir: [0.02, 0.16, 1], w: 6.4, h: 4.35, tall: { w: 5.6 } },
+  { t: 13.2, look: [20.6, -4.6, -5], dir: [0.12, 0.24, 1], w: 6.6, h: 5.6, tall: { w: 5.4 } },
   { t: PRINT_AT, look: [PRINTER.x, -2.05, PRINTER.z], dir: [-0.05, 0.13, 1], w: 7, h: 6.2, tall: { w: 5.9 } },
-  { t: 22.4, look: [PRINTER.x, -1.95, PRINTER.z], dir: [0.03, 0.12, 1], w: 6.8, h: 5.9, tall: { w: 5.8 } },
-  { t: 24, look: [33, -4.4, -5.4], dir: [0.06, 0.18, 1], w: 7, h: 6, tall: { w: 5.6 } },
+  { t: 17.7, look: [PRINTER.x, -1.95, PRINTER.z], dir: [0.03, 0.12, 1], w: 6.8, h: 5.9, tall: { w: 5.8 } },
+  { t: 19.3, look: [33, -4.4, -5.4], dir: [0.06, 0.18, 1], w: 7, h: 6, tall: { w: 5.6 } },
   { t: PORT_AT, look: [PORT.x, -2.75, PORT.z], dir: [-0.04, 0.08, 1], w: 7, h: 6.9, tall: { w: 5.9 } },
-  { t: 29.6, look: [PORT.x, -2.75, PORT.z], dir: [0.02, 0.07, 1], w: 6.8, h: 6.7, tall: { w: 5.8 } },
+  { t: 23.2, look: [PORT.x, -2.75, PORT.z], dir: [0.02, 0.07, 1], w: 6.8, h: 6.7, tall: { w: 5.8 } },
   { t: OUT, look: [PORT.x, PORT.y - 0.3, PORT.z], dir: [0, 0.1, 1], w: 1.1, h: 1.2 },
 ];
 const HOME: Shot[] = [
@@ -75,7 +75,7 @@ export function makeRoomPart(env: Texture | null) {
   ], 180);
   const over = first.where((p) => p.z < DESK.back - 0.1), low = first.where((p) => p.x > 6.4);
   const journey = smooth(
-    [0, LEAVE, 4.4, 6.9, ROUTER_AT, 12.7, PRINT_AT, 22.4, PORT_AT, OUT],
+    [0, LEAVE, 4.4, 6.9, ROUTER_AT, 11.3, PRINT_AT, 17.7, PORT_AT, OUT],
     [0, 0, over, low, 1, 1, 2, 2, 3, 3],
   );
   const line = makeLine([first, second, third], journey);
@@ -128,8 +128,8 @@ export function makeRoomPart(env: Texture | null) {
       port.update(dt, s >= 2.99, power, at);
     },
     hot: [
-      { id: 'power', from: ROUTER_AT - 1.2, to: 14, corners: () => corners(router.button) },
-      { id: 'print', from: PRINT_AT - 0.8, to: 23.6, corners: () => corners(printer.button) },
+      { id: 'power', from: ROUTER_AT - 1.2, to: 12.4, corners: () => corners(router.button) },
+      { id: 'print', from: PRINT_AT - 0.8, to: 18.9, corners: () => corners(printer.button) },
     ],
     act: { print: () => printer.print() },
     busy: () => printer.busy,

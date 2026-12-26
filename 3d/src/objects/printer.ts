@@ -4,7 +4,7 @@ import { makeEyes } from '../shared/eyes';
 import { label } from '../shared/label';
 import { ground, M } from '../shared/materials';
 import { add, bake, live, merge, rbox } from '../shared/shapes';
-import { COLOR, rows, STORY } from '../story';
+import { COLOR, sentences, STORY } from '../story';
 import { makeButton } from './button';
 import { CABINET } from './shelf';
 
@@ -36,7 +36,7 @@ export function makePrinter() {
   g.add(button.group);
 
   // the paper: it rises from the slot and bends back as it grows
-  const words = (page: string) => rows(page, 17);
+  const words = (page: string) => sentences(page, 17);
   const sheet = label({ lines: words(STORY.pages[0]), w: PW, h: PH, size: 0.43, row: 0.56, weight: 600, back: '#fffdf6' });
   const holes = () => {
     const c = sheet.ctx;

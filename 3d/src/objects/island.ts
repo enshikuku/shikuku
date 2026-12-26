@@ -4,14 +4,14 @@ import { CALM } from '../shared/device';
 import { label } from '../shared/label';
 import { finish, M } from '../shared/materials';
 import { add, bake, live, rbox } from '../shared/shapes';
-import { COLOR, STORY } from '../story';
+import { COLOR, sentences, STORY } from '../story';
 
 /** A small island with one person who has no signal yet. */
 export function makeIsland() {
   const g = new Group();
   add(g, new SphereGeometry(1, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2).scale(2.55, 0.95, 1.7), finish('#efcd88', 'matte'), 0, -0.12, 0);
-  add(g, new SphereGeometry(0.34, 12, 8).scale(1.3, 0.8, 1), finish('#8f98a8', 'matte'), -1.6, 0.42, 0.75);
-  add(g, new SphereGeometry(0.2, 12, 8).scale(1.2, 0.8, 1), finish('#a7afbd', 'matte'), -1.2, 0.4, 1.05);
+  add(g, new SphereGeometry(0.34, 12, 8).scale(1.3, 0.8, 1), finish('#8f98a8', 'matte'), 1.75, 0.3, 0.95);
+  add(g, new SphereGeometry(0.2, 12, 8).scale(1.2, 0.8, 1), finish('#a7afbd', 'matte'), 1.35, 0.3, 1.25);
   // palm
   const trunk = new CatmullRomCurve3([new Vector3(1.15, 0.5, -0.25), new Vector3(1.32, 1.5, -0.25), new Vector3(1.2, 2.5, -0.2), new Vector3(1.02, 3.1, -0.15)]);
   add(g, new TubeGeometry(trunk, 14, 0.13, 8), finish('#96643a', 'matte'));
@@ -29,11 +29,15 @@ export function makeIsland() {
     add(g, geo, leaf, 1.02, 3.1, -0.15);
   }
   for (const [x, z] of [[0.86, 0], [1.14, 0.06]]) add(g, new SphereGeometry(0.13, 12, 10), finish('#6d4525'), x, 2.96, z);
+  // a wooden sign in the sand
+  const SIGN = { x: -1.42, y: 1.22, z: 1.45 }, wood = finish('#8a5a33', 'matte');
+  add(g, rbox(2.72, 1.5, 0.1, 0.05, 2), wood, SIGN.x, SIGN.y, SIGN.z);
+  for (const x of [-0.8, 0.8]) add(g, rbox(0.16, 2.1, 0.12, 0.05, 2), wood, SIGN.x + x, SIGN.y - 0.8, SIGN.z - 0.09);
   bake(g);
 
   // the person: holds the phone up, looking for a signal
   const person = live(new Group());
-  person.position.set(-0.25, 0.82, 0.35);
+  person.position.set(0.2, 0.82, 0.35);
   const skin = finish('#7a4a2b');
   add(person, new CapsuleGeometry(0.27, 0.5, 6, 18), M.coral, 0, 0.72, 0);
   add(person, new SphereGeometry(0.27, 22, 16), skin, 0, 1.5, 0);
@@ -55,24 +59,30 @@ export function makeIsland() {
   g.add(person);
 
   // their line to the sea: grows when the visitor helps
-  const drop = makeCable([[-3.2, -3.1, 2.4], [-3, -1.8, 2.35], [-2.5, -0.35, 2.05], [-1.65, 0.85, 1.1], [-1.05, 2.1, 0.75], [-0.88, 2.55, 0.53]], 60, 0.07);
+  const drop = makeCable([[-3.2, -3.1, 2.4], [-3.15, -1.6, 2.2], [-3.05, -0.2, 1.3], [-2.6, 1, 0.5], [-1.4, 2, 0.4], [-0.43, 2.55, 0.53]], 60, 0.07);
   g.add(live(drop.mesh));
 
-  const tag = label({ lines: [STORY.noSignal], w: 3.3, h: 0.72, size: 0.5, back: '#ffffff', color: '#a51d14', round: 0.36 });
-  tag.mesh.position.set(-0.35, 3.95, 0.6);
-  g.add(live(tag.mesh));
+  const board = (lines: string[], size: number) => {
+    const l = label({ lines, w: 2.6, h: 1.38, size, row: 0.41, back: '#edc88f' });
+    l.mesh.position.set(SIGN.x, SIGN.y, SIGN.z + 0.056);
+    l.ctx.fillStyle = 'rgba(138,90,51,.4)'; // the gaps between the planks
+    for (const y of [0.475, 0.885]) l.ctx.fillRect(0, y, 2.6, 0.018);
+    g.add(live(l.mesh));
+    return l.mesh;
+  };
+  const before = board(sentences(STORY.islandLine, 15), 0.32), after = board([STORY.online], 0.44);
   const hint = label({ lines: [STORY.getOnline], w: 4.2, h: 0.92, size: 0.52, back: COLOR.amber, round: 0.46 });
   hint.mesh.position.set(-0.1, -0.95, 2.4);
-  hint.mesh.renderOrder = tag.mesh.renderOrder = 4;
+  hint.mesh.renderOrder = 4;
   g.add(live(hint.mesh));
 
   let helped = false, k = 0, said = '';
   const say = (now: string) => {
     if (now === said) return;
     said = now;
-    if (now === 'ask') { tag.draw([STORY.noSignal], '#a51d14'); hint.draw([STORY.getOnline], COLOR.ink, COLOR.amber); screen.draw([], '#fff', '#3b4a68'); }
-    if (now === 'wait') { tag.draw([STORY.connecting], COLOR.ink); hint.draw([STORY.didIt], COLOR.ink, '#ffffff'); }
-    if (now === 'yes') { tag.draw([STORY.online], '#12604f'); screen.draw([], '#fff', '#8dffc0'); }
+    if (now === 'ask') { hint.draw([STORY.getOnline], COLOR.ink, COLOR.amber); screen.draw([], '#fff', '#3b4a68'); }
+    if (now === 'wait') hint.draw([STORY.didIt], COLOR.ink, '#ffffff');
+    if (now === 'yes') screen.draw([], '#fff', '#8dffc0');
   };
   return {
     group: g, hint: hint.mesh,
@@ -83,6 +93,8 @@ export function makeIsland() {
       if (helped && on) k = CALM ? 4 : k + dt;
       const up = k > 1 && on;
       say(!helped ? 'ask' : up ? 'yes' : k > 0 && on ? 'wait' : 'ask');
+      before.visible = !up;
+      after.visible = up;
       drop.lit.value = helped && on ? Math.min(1, k) : 0;
       drop.mesh.visible = helped;
       low.visible = !up;
