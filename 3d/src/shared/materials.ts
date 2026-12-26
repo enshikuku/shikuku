@@ -15,7 +15,7 @@ export function makeMaterials() {
   const shelf = std('#ffffff', 0.6);
   shelf.map = wood('#b58452', '#7a4f2c', 21, 1);
   const floor = std('#ffffff', 0.62);
-  floor.map = wood('#94694a', '#573722', 33, 6, [5, 4]);
+  floor.map = wood('#94694a', '#573722', 33, 6, [8, 6]);
   return {
     desk, shelf, floor,
     ink: std('#33466c', 0.46, 0, 1.5),
@@ -26,7 +26,7 @@ export function makeMaterials() {
     white: std('#f4f1ea', 0.45),
     cream: std(COLOR.cream, 0.5),
     coral: std('#ef7061', 0.3),
-    teal: std('#38a99a', 0.42),
+    teal: std('#3aa3a6', 0.42),
     brass: std('#dcb468', 0.34, 0.75, 1.6),
     trim: std('#fbf3e3', 0.6),
   };

@@ -39,7 +39,7 @@ export function makeLamp(m: Materials, shadowSize: number) {
   add(head, inside, new MeshBasicMaterial({ vertexColors: true, side: BackSide }), 0, 0, 0, false, false);
   add(head, new SphereGeometry(0.34, 20, 16), new MeshBasicMaterial({ color: '#fff3d6', toneMapped: false }), 0, -0.72, 0, false, false);
 
-  const light = new SpotLight('#ffc58a', 62, 30, 1.0, 0.8, 1);
+  const light = new SpotLight('#ffcd96', 58, 30, 1.0, 0.8, 1);
   light.position.set(0, -0.8, 0);
   light.target.position.set(0, -4, 0);
   light.castShadow = true;

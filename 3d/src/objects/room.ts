@@ -37,8 +37,8 @@ export function makeRoom(m: Materials, shadowSize: number) {
   g.add(win);
 
   // light: dim evening air, dusk from the window side, and the lamp's glow off the walls
-  g.add(new HemisphereLight('#ece4dc', '#8a6242', 0.95));
-  const dusky = new DirectionalLight('#cfd6f0', 0.8);
+  g.add(new HemisphereLight('#b9c3e6', '#6b4a36', 0.8));
+  const dusky = new DirectionalLight('#aebfee', 0.75);
   dusky.position.set(-6, 17, 16);
   dusky.target.position.set(6, -2, -4);
   dusky.castShadow = true;
@@ -49,8 +49,8 @@ export function makeRoom(m: Materials, shadowSize: number) {
   dusky.shadow.normalBias = 0.04;
   dusky.shadow.radius = 5;
   g.add(dusky, dusky.target);
-  const bounce = new PointLight('#ffcb92', 20, 45, 1.15);
-  bounce.position.set(-2, 6.5, 3.5);
+  const bounce = new PointLight('#ffc182', 30, 40, 1.45);
+  bounce.position.set(-4.6, 4.6, 0.6);
   g.add(bounce);
   return { group: g, dusky };
 }

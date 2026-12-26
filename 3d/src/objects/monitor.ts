@@ -107,7 +107,7 @@ export function makeMonitor(m: Materials) {
   }
 
   // the cool light the screen throws on the desk
-  const light = new SpotLight('#a8c6ff', 60, 13, 1.15, 1, 1.5);
+  const light = new SpotLight('#9dbfff', 85, 14, 1.2, 1, 1.5);
   light.position.set(0, y + 0.5, z + 0.1);
   light.target.position.set(0, -1.5, 4.5);
   g.add(light, light.target);
