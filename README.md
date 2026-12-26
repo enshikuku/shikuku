@@ -35,4 +35,10 @@ The two versions must say the same things, so change both:
 - `light/index.html`: find `change your contacts here` near the top of the script. Leave `PHONE` empty (`""`) to hide the phone note.
 - `3d/src/story.ts`: every word and link of the 3D version. The build stops if a word there is not in the 2D page. The 3D version shows no phone number.
 
+In the printer's jokes, `{n}` becomes the number of pages printed.
+
 `.nojekyll` tells GitHub Pages to serve the files as they are. `CNAME` holds the domain.
+
+## Credits
+
+The keyboard sounds come from Keyboard Soundpack #1 by unicaegames (CC0), from opengameart.org.

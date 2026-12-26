@@ -1,0 +1,1 @@
+import{D as e,E as t,H as n,U as r,V as i}from"./index-CYt-cBLJ.js";function a(a,o,s,c){let l=e(256,512,(e,n,r)=>{let i=e.createLinearGradient(0,0,0,r);for(let[e,t]of a)i.addColorStop(e,t);e.fillStyle=i,e.fillRect(0,0,n,r),c?.(e,n,r),t(e,n,r,5,9)}),u=new i(new r(o,s),new n({map:l,toneMapped:!1,fog:!1}));return u.renderOrder=1,u}export{a as t};

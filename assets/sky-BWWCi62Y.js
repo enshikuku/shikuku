@@ -1,1 +1,0 @@
-import{E as e,H as t,T as n,U as r,V as i}from"./index-DPoFBg_M.js";function a(a,o,s,c){let l=e(256,512,(e,t,r)=>{let i=e.createLinearGradient(0,0,0,r);for(let[e,t]of a)i.addColorStop(e,t);e.fillStyle=i,e.fillRect(0,0,t,r),c?.(e,t,r),n(e,t,r,5,9)}),u=new i(new r(o,s),new t({map:l,toneMapped:!1,fog:!1}));return u.renderOrder=1,u}export{a as t};
