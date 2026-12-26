@@ -150,7 +150,7 @@ export function makeSea(env: Texture | null): Part {
   const motes = new Points(dust, new PointsMaterial({ size: 0.13, map: glow('#d8f6ff'), transparent: true, opacity: 0.55, depthWrite: false, blending: AdditiveBlending }));
   motes.renderOrder = 3;
   scene.add(motes);
-  const fish = ([[COLOR.amber, 1.1, 2.9, -2.6, 0.55, 0], [COLOR.coral, 0.85, 1.7, -3.4, -0.7, 2.4], [COLOR.teal, 1.25, -1.9, -2.2, 0.45, 4.4], [COLOR.sky, 0.7, 3.4, -4.4, -0.6, 1.3]] as const)
+  const fish = ([[COLOR.amber, 1.1, 1.35, -2.6, 0.55, 0], [COLOR.coral, 0.85, 1.5, -3.4, -0.7, 2.4], [COLOR.teal, 1.25, -1.9, -2.2, 0.45, 4.4], [COLOR.sky, 0.7, 5, -4.4, -0.6, 1.3]] as const)
     .map(([col, k, y, z, speed, off]) => { const f = makeFish(col, k); scene.add(f); return { f, y, z, speed, off }; });
 
   scene.add(new HemisphereLight('#c6f1ff', '#4f7f86', PHONE ? 2.5 : 2));

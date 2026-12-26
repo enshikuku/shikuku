@@ -1,0 +1,1 @@
+import{B as e,H as t,T as n,V as r,w as i}from"./index-xeyC0Sla.js";function a(a,o,s,c){let l=n(256,512,(e,t,n)=>{let r=e.createLinearGradient(0,0,0,n);for(let[e,t]of a)r.addColorStop(e,t);e.fillStyle=r,e.fillRect(0,0,t,n),c?.(e,t,n),i(e,t,n,5,9)}),u=new e(new t(o,s),new r({map:l,toneMapped:!1,fog:!1}));return u.renderOrder=1,u}export{a as t};

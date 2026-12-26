@@ -13,8 +13,10 @@ The 3D version of shikuku.co.ke. It is built from `3d/` into the root of the rep
 3. Digital desk: done.
 4. Movement: done.
 5. The rest of the journey: done.
-6. Prepare the live site: in progress.
-7. Test and push: to do.
+6. Prepare the live site: done. `npm run site` builds and copies to the root.
+7. Test and push: tested from the root at 375x740, 768x1024 and 1280x760.
+
+Still to check: frame rate and touch on a real mid-range Android phone, Safari and Firefox.
 
 ## How it works
 

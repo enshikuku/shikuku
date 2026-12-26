@@ -52,7 +52,7 @@ export class World {
   private env: Texture | null;
   private index = -1;
 
-  constructor(private canvas: HTMLCanvasElement) {
+  constructor(private canvas: HTMLCanvasElement, private giveUp: () => void) {
     const r = this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
     r.toneMapping = NeutralToneMapping;
     r.toneMappingExposure = 1.06;
@@ -99,12 +99,18 @@ export class World {
         this.fresh.add(id);
         this.ready.add(id);
       })();
-      p.catch(() => this.coming.delete(id)); // a lost connection: try again later
+      p.catch(() => {
+        // a lost connection: try again a little later, then open the light version
+        if (++this.fails >= 6 && this.where(this.now).id === id) return this.giveUp();
+        setTimeout(() => this.coming.delete(id), 2000);
+      });
       this.coming.set(id, p);
     }
     return p;
   }
   private ready = new Set<Id>();
+  private fails = 0;
+  private now = 0;
   /** Frees the graphics memory of a set. It is sent again when needed. */
   private free(id: Id) {
     if (!this.ready.delete(id)) return;
@@ -128,7 +134,7 @@ export class World {
 
   /** Draws the moment T. Returns null while its set is still loading. */
   draw(T: number, time: number, dt: number, on: boolean) {
-    const w = this.where(T);
+    const w = this.where((this.now = T));
     if (w.i !== this.index) {
       this.index = w.i;
       this.renderer.shadowMap.needsUpdate = true;

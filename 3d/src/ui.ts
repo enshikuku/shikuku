@@ -4,6 +4,7 @@ import { BOX, BUTTON } from './objects/monitor';
 import type { Part } from './part';
 import { BACK } from './scenes/room';
 import { CALM, PHONE } from './shared/device';
+import photoUrl from './photo.jpg';
 import { LINKS, SKIP, STORY } from './story';
 import type { Trip } from './trip';
 import type { World } from './world';
@@ -35,7 +36,7 @@ export function makeUi(world: World) {
   let on = true, trip!: Trip, selfTyping = true, touched = false, hover = false, blink = true;
 
   /* ---- the search page on the monitor ---- */
-  let stale = true, page: 'ask' | 'answer' = 'ask', photo: HTMLImageElement | undefined;
+  let stale = true, page: 'ask' | 'answer' = 'ask', photo: HTMLImageElement | undefined, photoAsked = 0;
   const redraw = () => { stale = true; }; // drawn once, with the next frame
   function drawScreen() {
     stale = false;
@@ -194,9 +195,10 @@ export function makeUi(world: World) {
       setTimeout(() => { change(); requestAnimationFrame(() => requestAnimationFrame(() => veil.classList.remove('on'))); }, 230);
     },
     loadPhoto() {
-      if (photo) return;
-      const i = new Image();
-      i.src = $<HTMLImageElement>('photo').dataset.src!;
+      if (photo || performance.now() < photoAsked) return;
+      photoAsked = performance.now() + 3000; // a lost connection: try again later
+      const i = $<HTMLImageElement>('photo');
+      i.src = photoUrl;
       i.decode().then(() => { photo = i; redraw(); }).catch(() => {});
     },
     update(part: Part | null, t: number, camera: Camera, veiled: number) {

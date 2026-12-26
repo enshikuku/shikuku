@@ -12,7 +12,7 @@ async function run() {
   // the fonts are painted onto the objects, so they must be there first
   await Promise.all(['700 40px Bric', '800 40px Bric', '40px VT'].map((f) => document.fonts.load(f)));
   const canvas = document.querySelector<HTMLCanvasElement>('#view')!, root = document.documentElement;
-  const world = new World(canvas);
+  const world = new World(canvas, early.light);
   const ui = makeUi(world);
   const trip: Trip = new Trip(END, STOPS, world.isReady, () => ui.busy(), ui.cut, () => ui.changed(), () => ui.start());
   ui.attach(trip);

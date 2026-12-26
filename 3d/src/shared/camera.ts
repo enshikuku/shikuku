@@ -10,7 +10,12 @@ export type Shot = {
   w: number;
   h: number;
   tall?: Partial<Pick<Shot, 'look' | 'dir' | 'w' | 'h'>>;
+  /** The least height to show in windows narrower than UPRIGHT. */
+  upright?: number;
 };
+
+/** Below this width to height, the clock hangs over the monitor (index.html uses it too). */
+export const UPRIGHT = 1.22;
 
 /** Smooth curve through values that never overshoots them (monotone cubic). */
 export function smooth(ts: number[], vs: number[]) {
@@ -53,7 +58,7 @@ export class CameraPath {
     const rows = this.shots.map((s) => {
       const look = new Vector3(...s.look.map((v, i) => mix(v, s.tall?.look?.[i])) as [number, number, number]);
       const dir = new Vector3(...s.dir.map((v, i) => mix(v, s.tall?.dir?.[i])) as [number, number, number]).normalize();
-      const far = Math.max(mix(s.h, s.tall?.h) / 2 / half, mix(s.w, s.tall?.w) / 2 / (half * aspect));
+      const far = Math.max(Math.max(mix(s.h, s.tall?.h), aspect < UPRIGHT ? s.upright ?? 0 : 0) / 2 / half, mix(s.w, s.tall?.w) / 2 / (half * aspect));
       const pos = look.clone().addScaledVector(dir, far);
       pos.z = Math.max(pos.z, this.nearestZ);
       return [...pos.toArray(), ...look.toArray()];

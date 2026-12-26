@@ -1,4 +1,4 @@
-import { Color, Scene, type Texture } from 'three';
+import { Color, Scene, Vector3, type Texture } from 'three';
 import { makeClock } from '../objects/clock';
 import { makeComputer } from '../objects/computer';
 import { DESK, makeDesk } from '../objects/desk';
@@ -15,7 +15,7 @@ import { makeRouter, ROUTER, ROUTER_IN, ROUTER_OUT } from '../objects/router';
 import { CABINET, makeShelf, SHELF } from '../objects/shelf';
 import type { Part } from '../part';
 import { makeCable, makeLine, type Point } from '../shared/cable';
-import { CameraPath, smooth, type Shot } from '../shared/camera';
+import { CameraPath, UPRIGHT, smooth, type Shot } from '../shared/camera';
 import { corners } from '../shared/corners';
 import { PHONE } from '../shared/device';
 
@@ -24,7 +24,7 @@ import { PHONE } from '../shared/device';
 export const LEAVE = 2.2, ROUTER_AT = 9.2, PRINT_AT = 16.6, PORT_AT = 25.6, OUT = 31, BACK = 40, DONE = 44;
 
 export const SHOTS: Shot[] = [
-  { t: 0, look: [0, 2.5, 0], dir: [0, 0.16, 1], w: 13, h: 8.5, tall: { look: [0, 2.45, 0], dir: [0, 0.26, 1], w: 6.9 } },
+  { t: 0, look: [0, 2.5, 0], dir: [0, 0.16, 1], w: 13, h: 8.5, upright: 13, tall: { look: [0, 2.45, 0], dir: [0, 0.26, 1], w: 6.9 } },
   { t: 1.6, look: [0.4, 2.3, -0.6], dir: [0.85, 0.34, 0.62], w: 6.6, h: 7, tall: { w: 6.4 } },
   { t: 3.3, look: [1.0, 1.7, -1.9], dir: [0.8, 0.56, -0.34], w: 4.6, h: 4.8, tall: { dir: [0.86, 0.56, -0.22], w: 4.2 } },
   { t: 5, look: [2.2, -0.9, -4], dir: [0.9, 0.52, -0.1], w: 5, h: 5.6, tall: { w: 4.4 } },
@@ -41,8 +41,8 @@ export const SHOTS: Shot[] = [
 ];
 const HOME: Shot[] = [
   { t: BACK, look: [0, 3.35, 0], dir: [0, 0.02, 1], w: 3.4, h: 2.2, tall: { w: 2 } },
-  { t: BACK + 2.4, look: [0, 1.5, 0], dir: [0, 0.15, 1], w: 14, h: 10.4, tall: { look: [0, 1.25, 0], dir: [0, 0.2, 1], w: 6.9 } },
-  { t: DONE, look: [0, 1.5, 0], dir: [0, 0.15, 1], w: 14, h: 10.4, tall: { look: [0, 1.25, 0], dir: [0, 0.2, 1], w: 6.9 } },
+  { t: BACK + 2.4, look: [0, 1.5, 0], dir: [0, 0.15, 1], w: 14, h: 10.4, upright: 13.8, tall: { look: [0, 1.6, 0], dir: [0, 0.2, 1], w: 6.9 } },
+  { t: DONE, look: [0, 1.5, 0], dir: [0, 0.15, 1], w: 14, h: 10.4, upright: 13.8, tall: { look: [0, 1.6, 0], dir: [0, 0.2, 1], w: 6.9 } },
 ];
 
 export function makeRoomPart(env: Texture | null) {
@@ -81,6 +81,7 @@ export function makeRoomPart(env: Texture | null) {
   const line = makeLine([first, second, third], journey);
   scene.add(line.group);
 
+  const edge = new Vector3();
   const trip = new CameraPath(SHOTS, -6.7), home = new CameraPath(HOME);
   const { camera } = trip;
   home.camera = camera;
@@ -91,9 +92,14 @@ export function makeRoomPart(env: Texture | null) {
       trip.fit(aspect);
       home.fit(aspect);
       // upright phones: the clock hangs over the monitor, and the small things stand closer
-      const tall = aspect < 1;
+      const tall = aspect < UPRIGHT;
       clock.group.position.set(tall ? 0 : 7.6, tall ? 7.2 : 5.9, clock.group.position.z);
       clock.group.scale.setScalar(tall ? 1.02 : 0.9);
+      // nearly square windows: closer to the monitor, so it is never cut off
+      if (!tall) for (const [path, at] of [[trip, 0], [home, DONE]] as const) {
+        path.at(at);
+        while (clock.group.position.x > 6 && edge.set(clock.group.position.x + 2.1, 5.9, clock.group.position.z).project(path.camera).x > 0.97) clock.group.position.x -= 0.1;
+      }
       computer.group.position.set(tall ? 6.4 : 5.6, 0, -1.7);
       computer.group.rotation.y = -0.2;
       mug.group.position.set(tall ? 2.35 : 5.35, 0, tall ? 4.1 : 1.6);

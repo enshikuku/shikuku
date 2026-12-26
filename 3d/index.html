@@ -58,7 +58,7 @@ button{cursor:pointer}
   <p class="vh"><span id="dbline"></span></p>
   <a class="hot" id="work" target="_blank" rel="noopener" hidden></a>
   <section id="end" hidden>
-    <img class="vh" id="photo" data-src="./src/photo.jpg" alt="Shikuku smiling in a graduation cap and gown">
+    <img class="vh" id="photo" alt="Shikuku smiling in a graduation cap and gown">
     <p class="vh" id="thats" tabindex="-1"></p><p class="vh" id="full"></p>
     <div class="note"><span id="elabel"></span><a id="mail"></a><button type="button" id="copy"></button></div>
     <nav class="links" aria-label="Elsewhere"><a id="GitHub"></a><a id="LinkedIn"></a><a id="X"></a><button type="button" id="again"></button></nav>
@@ -76,7 +76,7 @@ var d=document,E=window.early={asked:false,typed:false,taken:false,light:functio
 function place(){
   if(E.taken&&!d.documentElement.classList.contains('flat'))return;
   var c=d.getElementById('view'),W=c.clientWidth,H=c.clientHeight,a=W/H,x=Math.min(1,Math.max(0,(a-.6)/.7)),n=1-x*x*(3-2*x),m=function(p,q){return p+(q-p)*n};
-  var L=m(2.5,2.45),s=m(.16,.26),l=Math.hypot(s,1),tan=Math.tan(Math.PI*16/180),f=Math.max(8.5/2/tan,m(13,6.9)/2/(tan*a)),cy=L+f*s/l,cz=f/l,sy=-s/l,sz=-1/l;
+  var L=m(2.5,2.45),s=m(.16,.26),l=Math.hypot(s,1),tan=Math.tan(Math.PI*16/180),f=Math.max((a<1.22?13:8.5)/2/tan,m(13,6.9)/2/(tan*a)),cy=L+f*s/l,cz=f/l,sy=-s/l,sz=-1/l;
   function P(px,py){var X=(px/1152-.5)*6,Y=3.35+(.5-py/720)*3.75-cy,Z=-.548-cz,dep=Y*sy+Z*sz,up=Y*-sz+Z*sy;return[W/2*(1+X/(dep*tan*a)),H/2*(1-up/(dep*tan))]}
   function lay(id,bx,by,bw,bh){var p=P(bx,by),q=P(bx+bw,by+bh),e=d.getElementById(id).style;e.transform='translate('+p[0]+'px,'+p[1]+'px)';e.width=q[0]-p[0]+'px';e.height=q[1]-p[1]+'px';return q[0]-p[0]}
   d.documentElement.style.setProperty('--k',lay('flat',0,0,1152,720)/1152+'px');
@@ -85,9 +85,11 @@ function place(){
 place();addEventListener('resize',place);
 d.getElementById('ask').addEventListener('submit',function(e){e.preventDefault();E.asked=true});
 d.getElementById('q').addEventListener('focus',function(){E.typed=true});
-try{var g=d.createElement('canvas').getContext('webgl2');if(!g)E.light()}catch(e){E.light()}
+addEventListener('error',function(e){if(e.target.tagName==='SCRIPT')E.light()},true); // the 3D code did not arrive
+// asked after the first picture, because the answer can take a while
+setTimeout(function(){try{if(!E.taken&&!d.createElement('canvas').getContext('webgl2'))E.light()}catch(e){E.light()}},500);
 })();
 </script>
-<script type="module" src="/src/main.ts" onerror="early.light()"></script>
+<script type="module" src="/src/main.ts"></script>
 </body>
 </html>
