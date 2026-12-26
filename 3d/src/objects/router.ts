@@ -59,7 +59,7 @@ export function makeRouter() {
 
   // the green display
   add(g, rbox(2.86, 1.24, 0.1, 0.045, 3), M.rubber, 0.72, 0.16, front, false);
-  const lcd = makeLcd({ lines: sentences(STORY.routerLine, 10), w: 2.66, h: 1.1, size: 0.41, row: 0.34, align: 'left', pad: 0.14 });
+  const lcd = makeLcd({ lines: sentences(STORY.routerLine, 10), w: 2.66, h: 1.1, size: 0.41, row: 0.34, who: 'router', align: 'left', pad: 0.14 });
   lcd.mesh.position.set(0.72, 0.16, front + 0.054);
   g.add(live(lcd.mesh));
   const leds = makeLeds([0, 1, 2, 3, 4, 5].map((i) => [-0.5 + i * 0.49, -0.68, front]));
@@ -67,7 +67,7 @@ export function makeRouter() {
   bake(g);
 
   let pressed = 0;
-  const beep = once('beep');
+  const beep = once('beep', 'router');
   return {
     group: g, button,
     get done() { return lcd.done; },

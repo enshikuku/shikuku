@@ -83,7 +83,7 @@ export function makeAisle(env: Texture | null): Part {
   wide.position.set(0, 0.8, -2 * GAP + 1.46);
   add(wide, rbox(5.92, 2.06, 0.16, 0.07, 3), M.rubber);
   add(wide, rbox(6, 2.14, 0.1, 0.05, 2), body, 0, 0, -0.05);
-  const lcd = makeLcd({ lines: sentences(STORY.rackLine, 17), w: 5.74, h: 1.88, size: 0.76, row: 0.76, speed: 0.045 });
+  const lcd = makeLcd({ lines: sentences(STORY.rackLine, 17), w: 5.74, h: 1.88, size: 0.76, row: 0.76, who: 'racks' });
   lcd.mesh.position.z = 0.086;
   wide.add(live(lcd.mesh));
   g.add(wide);

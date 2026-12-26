@@ -1,5 +1,5 @@
 import './style.css';
-import { rush } from './shared/cue';
+import { journal, rush } from './shared/cue';
 import { CALM } from './shared/device';
 import { PX, Trip } from './trip';
 import { makeUi } from './ui';
@@ -24,12 +24,12 @@ async function run() {
     const { checkPath } = await import('./dev/check-path');
     Object.assign(window, {
       dev: {
-        basic: (await import('three')).MeshBasicMaterial,
+        journal, basic: (await import('three')).MeshBasicMaterial,
         renderer: world.renderer, world, trip, part: () => world.part, cam: () => world.part.camera, END, STOPS,
         go: (t: number) => {
           trip.stop(); scrollTo(0, t * PX); trip.t = t;
           const w = world.where(t); // let typing and printing finish at once
-          return world.load(w.id).then(() => { world.draw(t, 0, 0, ui.power); for (let i = 0; i < 80; i++) world.part.update({ t: w.t, time: i / 10, dt: 0.1, on: ui.power }); });
+          return world.load(w.id).then(() => { world.draw(t, 0, 0, ui.power); for (let i = 0; i < 130; i++) world.part.update({ t: w.t, time: i / 10, dt: 0.1, on: ui.power }); });
         },
         check: (from: number, to: number) => checkPath(world, from, to),
       },

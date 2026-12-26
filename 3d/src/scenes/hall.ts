@@ -86,7 +86,7 @@ export function makeHall(env: Texture | null): Part {
   sName.position.set(0, 1.08, f + 0.058);
   sv.add(sName);
   add(sv, rbox(5, 2.26, 0.14, 0.06, 3), M.rubber, 0, -0.68, f + 0.03, false);
-  const sLcd = makeLcd({ lines: sentences(STORY.serverLine, 17), w: 4.8, h: 2.06, size: 0.64, row: 0.58 });
+  const sLcd = makeLcd({ lines: sentences(STORY.serverLine, 17), w: 4.8, h: 2.06, size: 0.64, row: 0.58, who: 'server' });
   sLcd.mesh.position.set(0, -0.68, f + 0.106);
   sv.add(live(sLcd.mesh));
   const sLeds = makeLeds(Array.from({ length: 10 }, (_, i): [number, number, number] => [-1.98 + i * 0.44, -2.16, f + 0.06]), 0.075);
@@ -113,12 +113,13 @@ export function makeHall(env: Texture | null): Part {
       c.fillText(m[0], x + m.index * cell, y);
     }
   };
-  const code = makeLcd({ lines: STORY.code, w: SW, h: 3.45, size: 0.247, row: 0.405, align: 'left', pad: 0.18, font: CODE, back: '#16233c', color: '#f3f6fb', speed: 0.019, scan: false, ink });
+  const code = makeLcd({ lines: STORY.code, w: SW, h: 3.45, size: 0.247, row: 0.405, align: 'left', pad: 0.18, font: CODE, back: '#16233c', color: '#f3f6fb', scan: false, ink, who: 'code', only: /"([^"]*)"/ });
   code.mesh.position.set(0, SH / 2 - 0.8 - 3.45 / 2, 0.002);
   ed.add(live(code.mesh));
   const box = { w: SW, h: SH - 0.8 - 3.45, size: 0.262, row: 0.36, align: 'left' as const, pad: 0.18, font: CODE, back: '#0c1526', scan: false };
-  const ask = makeLcd({ ...box, lines: [STORY.pressRun], speed: 0.03 });
-  const ran = makeLcd({ ...box, lines: rows(STORY.ran, 37), speed: 0.015 });
+  const NOTHING = /$^/; // these lines are simply there
+  const ask = makeLcd({ ...box, lines: [STORY.pressRun], only: NOTHING });
+  const ran = makeLcd({ ...box, lines: rows(STORY.ran, 37), only: NOTHING });
   for (const l of [ask, ran]) { l.mesh.position.set(0, -SH / 2 + box.h / 2, 0.002); ed.add(live(l.mesh)); }
   add(ed, rbox(SW, 0.035, 0.02, 0.005, 1), finish(COLOR.sky, 'lit'), 0, SH / 2 - 0.8, 0.005, false, false);
   add(ed, rbox(SW, 0.03, 0.02, 0.005, 1), finish('#3d5a8c', 'lit'), 0, -SH / 2 + box.h, 0.005, false, false);
@@ -171,7 +172,7 @@ export function makeHall(env: Texture | null): Part {
   add(sq, rbox(5.6, 1.95, 0.2, 0.1, 3), finish('#0b2625'), 0, 0, -0.11);
   add(sq, rbox(0.22, 2.4, 0.22, 0.08, 2), M.steel, -1.9, -1.9, -0.3);
   add(sq, rbox(0.22, 2.4, 0.22, 0.08, 2), M.steel, 1.9, -1.9, -0.3);
-  const sql = makeLcd({ lines: STORY.sql, w: 5.4, h: 1.75, size: 0.36, row: 0.48, align: 'left', pad: 0.24, font: CODE, back: '#0b2625', color: '#bdf0e2', speed: 0.02, scan: false });
+  const sql = makeLcd({ lines: STORY.sql, w: 5.4, h: 1.75, size: 0.36, row: 0.48, align: 'left', pad: 0.24, font: CODE, back: '#0b2625', color: '#bdf0e2', scan: false, who: 'database', only: /'([^']*)'/ });
   sq.add(live(sql.mesh));
   const found = label({ lines: [STORY.found], w: 2.5, h: 0.56, size: 0.34, back: COLOR.amber, round: 0.1, font: CODE });
   found.mesh.position.set(1.35, -0.88, 0.12);
@@ -204,7 +205,7 @@ export function makeHall(env: Texture | null): Part {
   scene.add(key);
 
   const path = new CameraPath(SHOTS, WALL + 0.7);
-  const tick = once('tick');
+  const tick = once('tick', 'database');
   let quiet = true;
   let asked = false, known = 0; // seconds since the database was reached
   return {
@@ -223,9 +224,8 @@ export function makeHall(env: Texture | null): Part {
       if (!b) asked = false;
       ask.mesh.visible = !asked;
       ran.mesh.visible = asked;
-      ask.update(dt, time, b && code.done, on);
+      ask.update(dt, time, b, on);
       ran.update(dt, time, b && asked, on);
-      if (b && on && !(code.done && (asked ? ran : ask).done)) cue('type');
       run.update(dt);
       dEyes.update(dt, c && on, at);
       sql.update(dt, time, c, on);
@@ -236,14 +236,13 @@ export function makeHall(env: Texture | null): Part {
         l.mat.opacity = l.k;
       });
       tick(found.mesh.visible);
-      quiet = (!a || sLcd.done) && (!b || (code.done && (asked ? ran : ask).done)) && (!c || layers[2].k > 0.95);
+      quiet = (!a || sLcd.done) && (!b || code.done) && (!c || layers[2].k > 0.95);
     },
     hot: [
       { id: 'run', from: CODE_AT - 0.8, to: 9.3, corners: () => corners(run.group) },
       { id: 'work', from: DB - 0.6, to: GO + 0.7, corners: () => corners(linkBox!) },
     ],
-    act: { run() { asked = true; ran.restart(); run.press(); } },
-    busy: () => asked && !ran.done,
+    act: { run() { asked = true; run.press(); cue('tick', 'code'); } },
     quiet: () => quiet,
   };
 }

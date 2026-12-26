@@ -1,16 +1,19 @@
-/* Every sound of the site, made here with Web Audio. It is loaded after the
-   first screen, and stays silent until the visitor's first tap or key. */
-import { listen, type Cue } from './shared/cue';
+/* Every sound of the site. The keys are real recordings (Keyboard Soundpack #1
+   by unicaegames, CC0); the rest is made here with Web Audio. It is loaded
+   after the first screen, and stays silent until the visitor's first tap or key. */
+import { listen, note as jot, type Cue } from './shared/cue';
+
+const files = import.meta.glob<string>('./keys/*.wav', { eager: true, query: '?url', import: 'default' });
+const RATE = 22050; // of the recordings
 
 const LOUD = 0.55;
-/** How soon the same sound may come again, in seconds. */
-const GAP: Record<Cue, number> = { key: 0.04, click: 0.09, beep: 2.5, type: 0.085, tick: 1.5, chime: 6 };
+const TYPING = 0.2, SEARCHING = 0.27; // how loud the keys are
 
 export function makeSound(wanted: boolean) {
   let on = wanted, power = true, ctx: AudioContext | null = null;
   let master!: GainNode, hiss!: AudioBuffer, rumble!: AudioBuffer;
   let beds: Record<'sea' | 'hum' | 'whirr', GainNode>;
-  const last: Partial<Record<Cue, number>> = {}, level = { sea: 0, hum: 0, whirr: 0 };
+  const level = { sea: 0, hum: 0, whirr: 0 };
   let playing = 0;
 
   const gain = (v: number, to: AudioNode | AudioParam) => { const g = ctx!.createGain(); g.gain.value = v; g.connect(to as AudioNode); return g; };
@@ -64,13 +67,22 @@ export function makeSound(wanted: boolean) {
     tone(92, filter('lowpass', 380, 0.5, gain(0.3, pull)), 'triangle').start();
   }
 
+  /* the recordings are unpacked here, which needs no permission to play */
+  type Key = { name: string; sound: AudioBuffer };
+  const keys: Key[] = [], spaces: Key[] = [];
+  let before: Key | undefined;
+  for (const [path, url] of Object.entries(files)) {
+    fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject())).then((b) => new OfflineAudioContext(1, 1, RATE).decodeAudioData(b))
+      .then((sound) => { (path.includes('space') ? spaces : keys).push({ name: path.slice(7, -4), sound }); }).catch(() => {});
+  }
+
   const want = () => on && power && !document.hidden;
   function apply() {
     if (!ctx) return;
     const now = ctx.currentTime, go = want();
     if (go) ctx.resume().catch(() => {});
     master.gain.cancelScheduledValues(now);
-    master.gain.setTargetAtTime(go ? LOUD : 0, now, go ? 0.15 : 0.04);
+    master.gain.setTargetAtTime(go ? LOUD : 0, now, go ? 0.03 : 0.04);
     if (!go) setTimeout(() => { if (!want()) ctx!.suspend().catch(() => {}); }, 260);
   }
 
@@ -84,9 +96,26 @@ export function makeSound(wanted: boolean) {
   document.addEventListener('visibilitychange', apply);
   if (navigator.userActivation?.hasBeenActive) wake(); // it was touched while this was loading
 
+  /* everything that one thing plays goes through its own gain, so it can fade
+     out when that thing leaves the screen */
+  const buses = new Map<string, GainNode>();
+  let bus!: GainNode;
+  const busOf = (who: string) => {
+    let b = buses.get(who);
+    if (!b) buses.set(who, (b = gain(1, master)));
+    return b;
+  };
+  function hush(who: string) {
+    const b = buses.get(who);
+    if (!b) return;
+    buses.delete(who);
+    b.gain.setTargetAtTime(0, ctx!.currentTime, 0.05);
+    setTimeout(() => b.disconnect(), 400);
+  }
+
   /** One short sound: a soft start, then it fades. */
   function note(f: number, at: number, loud: number, long: number, type: OscillatorType = 'sine', to = f) {
-    const t = ctx!.currentTime + at, g = gain(0, master), o = tone(f, g, type);
+    const t = ctx!.currentTime + at, g = gain(0, bus), o = tone(f, g, type);
     o.frequency.setValueAtTime(f, t);
     if (to !== f) o.frequency.exponentialRampToValueAtTime(to, t + long);
     g.gain.setValueAtTime(0, t);
@@ -98,7 +127,7 @@ export function makeSound(wanted: boolean) {
     o.onended = () => { playing--; g.disconnect(); };
   }
   function tap(f: number, loud: number, long: number) {
-    const t = ctx!.currentTime, g = gain(0, master), s = ctx!.createBufferSource();
+    const t = ctx!.currentTime, g = gain(0, bus), s = ctx!.createBufferSource();
     s.buffer = hiss;
     s.connect(filter('bandpass', f, 0.9, g));
     g.gain.setValueAtTime(0, t);
@@ -108,22 +137,46 @@ export function makeSound(wanted: boolean) {
     playing++;
     s.onended = () => { playing--; g.disconnect(); };
   }
-  const some = (v: number) => v * (0.88 + Math.random() * 0.24);
-  const sounds: Record<Cue, () => void> = {
-    key() { tap(some(1500), 0.13, 0.045); note(some(190), 0, 0.035, 0.05); },
+  /** One key press: a little different each time, and never the same recording twice in a row. */
+  function press(char: string, loud: number) {
+    const from = (char === ' ' ? spaces : keys).filter((k) => k !== before);
+    const key = from[Math.floor(Math.random() * from.length)];
+    if (!key) return '';
+    before = key;
+    const s = ctx!.createBufferSource(), g = gain(loud * (0.88 + Math.random() * 0.24), bus);
+    s.buffer = key.sound;
+    s.playbackRate.value = 0.97 + Math.random() * 0.06;
+    s.connect(g);
+    s.start();
+    playing++;
+    s.onended = () => { playing--; g.disconnect(); };
+    return key.name;
+  }
+  const sounds: Record<Exclude<Cue, 'key'>, () => void> = {
     click() { note(430, 0, 0.09, 0.07, 'sine', 250); tap(1200, 0.05, 0.03); },
     beep() { note(587, 0, 0.055, 0.14); note(784, 0.13, 0.055, 0.2); },
-    type() { tap(some(1250), 0.05, 0.035); },
     tick() { note(1046, 0, 0.05, 0.09); },
     chime() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => { note(f, i * 0.12, 0.065, 1.7); note(f / 2, i * 0.12, 0.025, 1.3, 'triangle'); }); },
   };
-  listen((c) => {
-    if (!ctx || !want() || ctx.state !== 'running') return;
-    const now = ctx.currentTime;
-    if (now - (last[c] ?? -9) < GAP[c] || (playing > 10 && c !== 'chime')) return;
-    last[c] = now;
-    sounds[c]();
-  });
+  function start(c: Cue, who: string, char: string) {
+    if (playing > 40) return false; // cannot happen while things keep their pace
+    bus = busOf(who);
+    let file = '';
+    if (c === 'key') { file = press(char, who === 'search' ? SEARCHING : TYPING); if (!file) return false; }
+    else sounds[c]();
+    jot(c, who, char, file);
+    return true;
+  }
+  listen((c, who, char) => {
+    if (!ctx || !want()) return false;
+    if (ctx.state === 'running') return start(c, who, char);
+    // the very first tap or key: the sound comes as soon as the browser is ready
+    if (c === 'click' || who === 'search') {
+      const at = performance.now();
+      ctx.resume().then(() => { if (want() && performance.now() - at < 200) start(c, who, char); }).catch(() => {});
+    }
+    return false;
+  }, hush);
 
   return {
     get on() { return on; },
@@ -137,7 +190,7 @@ export function makeSound(wanted: boolean) {
         if (!ctx) continue;
         const up = goal[k] > level[k];
         level[k] = goal[k];
-        beds[k].gain.setTargetAtTime(goal[k], ctx.currentTime, k === 'whirr' ? 0.07 : up ? 0.7 : 0.3);
+        beds[k].gain.setTargetAtTime(goal[k], ctx.currentTime, k === 'whirr' ? 0.07 : up ? 0.6 : 0.12);
       }
     },
   };

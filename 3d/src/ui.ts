@@ -3,8 +3,9 @@ import { kenyaTime } from './objects/clock';
 import { BOX, BUTTON } from './objects/monitor';
 import type { Part } from './part';
 import { BACK } from './scenes/room';
-import { cue, once } from './shared/cue';
+import { cue, note, once } from './shared/cue';
 import { CALM, PHONE } from './shared/device';
+import { pace } from './shared/lcd';
 import photoUrl from './photo.jpg';
 import type { Sound } from './sound';
 import { HINT, LINKS, SKIP, SOUND, STORY } from './story';
@@ -58,12 +59,11 @@ export function makeUi(world: World) {
     for (const c of STORY.question) {
       if (!selfTyping) return;
       room.keyboard.press(c);
-      cue('key');
-      await wait(45);
-      if (!selfTyping) return;
       q.value += c;
       redraw();
-      await wait(c === ' ' ? 130 : 80);
+      note('letter', 'search', c);
+      cue('key', 'search', c);
+      await wait(pace(c) * 1000);
     }
     selfTyping = false;
     redraw();
@@ -79,7 +79,8 @@ export function makeUi(world: World) {
   q.addEventListener('blur', redraw);
   q.addEventListener('input', (e) => {
     const ev = e as InputEvent;
-    cue('key');
+    note('letter', 'search', ev.data ?? '');
+    cue('key', 'search', ev.data ?? '');
     if (ev.inputType?.startsWith('delete')) room.keyboard.press('Backspace');
     else for (const c of (ev.data ?? '').slice(-2)) room.keyboard.press(c);
     redraw();
@@ -140,7 +141,7 @@ export function makeUi(world: World) {
   /* ---- sound ---- */
   let sound: Sound | undefined, heard = true;
   try { heard = localStorage.getItem('sound') !== 'off'; } catch { /* private window */ }
-  const speaker = $('sound'), chime = once('chime');
+  const speaker = $('sound'), chime = once('chime', 'answer');
   const tellSound = () => { speaker.setAttribute('aria-label', heard ? SOUND.off : SOUND.on); speaker.classList.toggle('off', !heard); };
   tellSound();
   speaker.addEventListener('click', () => {
@@ -149,7 +150,7 @@ export function makeUi(world: World) {
     try { localStorage.setItem('sound', heard ? 'on' : 'off'); } catch { /* private window */ }
     sound?.set(heard);
   });
-  document.addEventListener('click', (e) => { if ((e.target as Element).closest?.('button')) cue('click'); });
+  document.addEventListener('click', (e) => { const b = (e.target as Element).closest?.('button'); if (b && b.id !== 'run') cue('click', 'button'); });
 
   /* ---- skip and ask again ---- */
   $('skip').addEventListener('click', (e) => {
