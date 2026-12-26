@@ -158,6 +158,7 @@ export function makeSea(env: Texture | null): Part {
   scene.add(key);
 
   const path = new CameraPath(SHOTS, -1.9);
+  let quiet = true;
   return {
     scene, camera: path.camera,
     fit(q) { path.fit(q); },
@@ -167,6 +168,7 @@ export function makeSea(env: Texture | null): Part {
       const s = line.update(t, on, time, path.camera);
       lamp.k += ((on && s >= 0.98 ? 1 : 0) - lamp.k) * Math.min(1, dt * 5);
       lamp.mat.opacity = lamp.k;
+      quiet = s < 0.98 || lamp.k > 0.95;
       const now = CALM ? 3 : time;
       rays.forEach((m, i) => { (m.material as MeshBasicMaterial).opacity = 0.15 + 0.09 * Math.sin(now * 0.5 + i * 1.7); });
       motes.position.set(Math.sin(now * 0.11) * 0.6, Math.sin(now * 0.17) * 0.5, 0);
@@ -179,5 +181,6 @@ export function makeSea(env: Texture | null): Part {
       }
     },
     hot: [], act: {},
+    quiet: () => quiet,
   };
 }

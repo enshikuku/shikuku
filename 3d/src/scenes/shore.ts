@@ -153,5 +153,6 @@ export function makeShore(env: Texture | null): Part {
     hot: [{ id: 'isle', from: AT - 1, to: GO + 0.7, corners: () => corners(island.hint) }],
     act: { isle: () => island.help() },
     busy: () => island.busy,
+    quiet: () => !island.busy,
   };
 }

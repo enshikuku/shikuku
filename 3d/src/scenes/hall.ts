@@ -7,6 +7,7 @@ import type { Part } from '../part';
 import { makeCable, makeLine } from '../shared/cable';
 import { CameraPath, smooth, type Shot } from '../shared/camera';
 import { corners } from '../shared/corners';
+import { cue, once } from '../shared/cue';
 import { CALM, PHONE } from '../shared/device';
 import { makeEyes } from '../shared/eyes';
 import { CODE, label } from '../shared/label';
@@ -203,6 +204,8 @@ export function makeHall(env: Texture | null): Part {
   scene.add(key);
 
   const path = new CameraPath(SHOTS, WALL + 0.7);
+  const tick = once('tick');
+  let quiet = true;
   let asked = false, known = 0; // seconds since the database was reached
   return {
     scene, camera: path.camera,
@@ -222,6 +225,7 @@ export function makeHall(env: Texture | null): Part {
       ran.mesh.visible = asked;
       ask.update(dt, time, b && code.done, on);
       ran.update(dt, time, b && asked, on);
+      if (b && on && !(code.done && (asked ? ran : ask).done)) cue('type');
       run.update(dt);
       dEyes.update(dt, c && on, at);
       sql.update(dt, time, c, on);
@@ -231,6 +235,8 @@ export function makeHall(env: Texture | null): Part {
         l.k += ((c && on && known > 0.9 + i * 0.75 ? 1 : 0.12) - l.k) * Math.min(1, dt * 6);
         l.mat.opacity = l.k;
       });
+      tick(found.mesh.visible);
+      quiet = (!a || sLcd.done) && (!b || (code.done && (asked ? ran : ask).done)) && (!c || layers[2].k > 0.95);
     },
     hot: [
       { id: 'run', from: CODE_AT - 0.8, to: 9.3, corners: () => corners(run.group) },
@@ -238,5 +244,6 @@ export function makeHall(env: Texture | null): Part {
     ],
     act: { run() { asked = true; ran.restart(); run.press(); } },
     busy: () => asked && !ran.done,
+    quiet: () => quiet,
   };
 }

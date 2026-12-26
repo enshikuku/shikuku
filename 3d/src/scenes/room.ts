@@ -82,6 +82,7 @@ export function makeRoomPart(env: Texture | null) {
   scene.add(line.group);
 
   const edge = new Vector3();
+  let come = 0;
   const trip = new CameraPath(SHOTS, -6.7), home = new CameraPath(HOME);
   const { camera } = trip;
   home.camera = camera;
@@ -118,6 +119,7 @@ export function makeRoomPart(env: Texture | null) {
       const s = back ? 3 : line.update(t, power, time, camera, true);
       if (back) line.update(OUT, false, time, camera, power);
       const at = line.signal.position;
+      come = back ? 0 : s;
       if (!power) { // the signal waits at the router's door, and the rest is dark
         first.lit.value = Math.min(first.lit.value, 0.985);
         second.lit.value = third.lit.value = 0;
@@ -133,5 +135,6 @@ export function makeRoomPart(env: Texture | null) {
     ],
     act: { print: () => printer.print() },
     busy: () => printer.busy,
+    quiet: () => (come < 0.999 || router.done) && (come < 1.999 || !printer.busy) && (come < 2.99 || port.done),
   } satisfies Part & Record<string, unknown>;
 }

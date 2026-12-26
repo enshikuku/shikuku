@@ -3,9 +3,11 @@ import { kenyaTime } from './objects/clock';
 import { BOX, BUTTON } from './objects/monitor';
 import type { Part } from './part';
 import { BACK } from './scenes/room';
+import { cue, once } from './shared/cue';
 import { CALM, PHONE } from './shared/device';
 import photoUrl from './photo.jpg';
-import { LINKS, SKIP, STORY } from './story';
+import type { Sound } from './sound';
+import { HINT, LINKS, SKIP, SOUND, STORY } from './story';
 import type { Trip } from './trip';
 import type { World } from './world';
 
@@ -23,7 +25,7 @@ export function makeUi(world: World) {
     print: STORY.print, page: STORY.pages[0], portline: STORY.portLine, isle: STORY.getOnline, tag: STORY.islandLine, sea: STORY.sea, sealine: STORY.seaLine,
     rackline: STORY.rackLine, serverline: STORY.serverLine, code: STORY.code.join('\n'), run: STORY.run, found: `${STORY.sql.join(' ')} ${STORY.found}`,
     dbline: STORY.dbLine, work: STORY.link, thats: `${STORY.yeah} ${STORY.thatsMe}`, full: STORY.fullName, elabel: STORY.emailLabel, mail: LINKS.email,
-    copy: STORY.copy, again: STORY.askAgain, skip: SKIP, toasttext: STORY.switchedOff, back: STORY.turnItOn,
+    copy: STORY.copy, again: STORY.askAgain, skip: SKIP, hintword: HINT, toasttext: STORY.switchedOff, back: STORY.turnItOn,
   };
   for (const [id, text] of Object.entries(put)) $(id).textContent = text;
   $<HTMLAnchorElement>('work').href = LINKS.work;
@@ -56,6 +58,7 @@ export function makeUi(world: World) {
     for (const c of STORY.question) {
       if (!selfTyping) return;
       room.keyboard.press(c);
+      cue('key');
       await wait(45);
       if (!selfTyping) return;
       q.value += c;
@@ -64,10 +67,6 @@ export function makeUi(world: World) {
     }
     selfTyping = false;
     redraw();
-    // phones: the trip starts by itself, unless someone wants to type
-    if (!PHONE) return;
-    await wait(1500);
-    if (!touched && trip.state === 'start') start();
   }
   const stopTyping = () => { if (selfTyping) { selfTyping = false; q.value = STORY.question; } };
   q.addEventListener('pointerdown', () => { touched = true; });
@@ -80,6 +79,7 @@ export function makeUi(world: World) {
   q.addEventListener('blur', redraw);
   q.addEventListener('input', (e) => {
     const ev = e as InputEvent;
+    cue('key');
     if (ev.inputType?.startsWith('delete')) room.keyboard.press('Backspace');
     else for (const c of (ev.data ?? '').slice(-2)) room.keyboard.press(c);
     redraw();
@@ -98,12 +98,13 @@ export function makeUi(world: World) {
     touched = true;
     stopTyping();
     if (!q.value.trim()) q.value = STORY.question;
-    if (trip.state === 'start') room.keyboard.press('Enter', 0.22);
+    if (trip.state !== 'start') return;
+    room.keyboard.press('Enter', 0.22);
     q.blur();
     search.blur();
     redraw();
-    setPower(true); // a trip needs the router
-    trip.play();
+    setPower(true); // the question needs the router
+    trip.ask();
   }
   form.addEventListener('submit', (e) => { e.preventDefault(); start(); });
 
@@ -116,7 +117,8 @@ export function makeUi(world: World) {
     toast.hidden = v;
     power.textContent = v ? STORY.turnOff : STORY.turnOn;
     power.setAttribute('aria-pressed', String(!v));
-    if (!v) trip.take();
+    sound?.setPower(v);
+    if (!v) trip.stop();
   }
   power.addEventListener('click', () => setPower(!on));
   back.addEventListener('click', () => {
@@ -139,9 +141,23 @@ export function makeUi(world: World) {
   });
   const hots = [...document.querySelectorAll<HTMLElement>('.hot')];
   for (const h of hots) {
-    h.addEventListener('click', () => trip.take());
-    h.addEventListener('focus', () => { if (h.matches(':focus-visible')) trip.take(); });
+    h.addEventListener('click', () => trip.stop());
+    h.addEventListener('focus', () => { if (h.matches(':focus-visible')) trip.stop(); });
   }
+
+  /* ---- sound ---- */
+  let sound: Sound | undefined, heard = true;
+  try { heard = localStorage.getItem('sound') !== 'off'; } catch { /* private window */ }
+  const speaker = $('sound'), chime = once('chime');
+  const tellSound = () => { speaker.setAttribute('aria-label', heard ? SOUND.off : SOUND.on); speaker.classList.toggle('off', !heard); };
+  tellSound();
+  speaker.addEventListener('click', () => {
+    heard = !heard;
+    tellSound();
+    try { localStorage.setItem('sound', heard ? 'on' : 'off'); } catch { /* private window */ }
+    sound?.set(heard);
+  });
+  document.addEventListener('click', (e) => { if ((e.target as Element).closest?.('button')) cue('click'); });
 
   /* ---- skip and ask again ---- */
   $('skip').addEventListener('click', (e) => {
@@ -172,6 +188,10 @@ export function makeUi(world: World) {
   }
   const inputCorners = room.monitor.corners(BOX), buttonCorners = room.monitor.corners(BUTTON);
   const deskEdge = new Vector3(0, -0.35, 4.6);
+  /* ---- the scroll hint ---- */
+  const hint = $('hint');
+  const hideHint = () => hint.classList.remove('on');
+  for (const e of ['wheel', 'touchmove', 'scroll'] as const) addEventListener(e, hideHint, { passive: true });
   const show = (el: HTMLElement, yes: boolean) => { if (el.hidden === yes) el.hidden = !yes; };
 
   return {
@@ -188,7 +208,13 @@ export function makeUi(world: World) {
       if (early.asked) start();
     },
     color: '#1b2947',
-    changed() {},
+    loadSound() { import('./sound').then((m) => { sound = m.makeSound(heard); sound.setPower(on); }).catch(() => {}); },
+    /** What can be heard here. */
+    hear(id: string, t: number, veiled: number) {
+      const near = 1 - veiled, hall = id === 'hall' ? Math.min(1, Math.max(0, (5 - t) / 1.2)) : 0;
+      sound?.beds(id === 'sea' ? near : 0, id === 'aisle' ? near : hall * near, id === 'room' && t < BACK && room.printer.feeding ? 1 : 0);
+      chime(id === 'room' && t > BACK + 1.2);
+    },
     cut(change: () => void) {
       veil.classList.add('on');
       setTimeout(() => { change(); requestAnimationFrame(() => requestAnimationFrame(() => veil.classList.remove('on'))); }, 230);
@@ -213,6 +239,9 @@ export function makeUi(world: World) {
         show(h, near);
         if (near) lay(h, spot.corners(), camera);
       }
+      const calmNow = trip.still > 5 && trip.state !== 'moving' && trip.state !== 'end' && !selfTyping && !!part && veiled < 0.05
+        && !home && !this.busy() && part.quiet?.() !== false;
+      if (calmNow !== hint.classList.contains('on')) hint.classList.toggle('on', calmNow);
       const ending = home && t > BACK + 1.9;
       show(end, ending);
       if (ending) {

@@ -1,23 +1,25 @@
 import { Mesh, PCFShadowMap, NeutralToneMapping, WebGLRenderer, type MeshStandardMaterial, type Object3D, type ShaderMaterial, type Texture } from 'three';
 import type { Part } from './part';
-import { BACK, DONE, makeRoomPart, OUT, PORT_AT, PRINT_AT, ROUTER_AT } from './scenes/room';
+import { BACK, DONE, makeRoomPart, OUT } from './scenes/room';
 import { reflections } from './shared/materials';
 import { Quality } from './shared/quality';
+import type { Stop } from './trip';
 
 type Id = 'room' | 'shore' | 'sea' | 'aisle' | 'hall';
 /** The sets in the order of the trip. `at` is the set's own time when the trip
     enters it; `out` is the colour the picture passes through on leaving. */
-const ROUTE: { id: Id; at: number; long: number; out: string; stops: number[] }[] = [
-  { id: 'room', at: 0, long: OUT, out: '#0a1222', stops: [0, ROUTER_AT + 1.5, PRINT_AT + 3, PORT_AT + 2.5] },
-  { id: 'shore', at: 0, long: 9.9, out: '#1f7199', stops: [1.6, 7.5] },
-  { id: 'sea', at: 0, long: 8.6, out: '#0a1222', stops: [3.5, 7.4, 11.2] },
-  { id: 'aisle', at: 0, long: 11, out: '#2a4580', stops: [3, 6.4, 9.7] },
-  { id: 'hall', at: 0, long: 15, out: '#fdfdfb', stops: [4, 12, 20.5] },
+const stop = (from: number, to: number, at = from + 0.6): Stop => ({ from, to, at });
+const ROUTE: { id: Id; at: number; long: number; out: string; stops: Stop[] }[] = [
+  { id: 'room', at: 0, long: OUT, out: '#0a1222', stops: [stop(0, 0, 0), stop(9.3, 11.2), stop(15.3, 17.6), stop(21, 23.1)] },
+  { id: 'shore', at: 0, long: 9.9, out: '#1f7199', stops: [stop(5.4, 7.7)] },
+  { id: 'sea', at: 0, long: 8.6, out: '#0a1222', stops: [stop(2.5, 4.8)] },
+  { id: 'aisle', at: 0, long: 11, out: '#2a4580', stops: [stop(1.8, 2.9), stop(6.7, 8.9)] },
+  { id: 'hall', at: 0, long: 15, out: '#fdfdfb', stops: [stop(1.7, 3.8), stop(5.8, 8.2), stop(10.6, 12.9)] },
   { id: 'room', at: BACK, long: DONE - BACK, out: '', stops: [] },
 ];
 const from = ROUTE.map((_, i) => ROUTE.slice(0, i).reduce((s, r) => s + r.long, 0));
 export const END = from.at(-1)! + ROUTE.at(-1)!.long;
-export const STOPS = [...ROUTE.flatMap((r, i) => r.stops.map((s) => from[i] + s)), END];
+export const STOPS = [...ROUTE.flatMap((r, i) => r.stops.map((s) => stop(from[i] + s.from, from[i] + s.to, from[i] + s.at))), stop(END, END, END)];
 const FADE = 0.5;
 
 const loaders: Record<Exclude<Id, 'room'>, () => Promise<(env: Texture | null) => Part>> = {

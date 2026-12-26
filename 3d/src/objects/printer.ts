@@ -71,6 +71,8 @@ export function makePrinter() {
   return {
     group: g, button: button.group,
     get busy() { return next || flying > 0 || (fed > 0 && fed < 1); },
+    /** The paper is moving. */
+    get feeding() { return fed > 0 && fed < 1; },
     get text() { return STORY.pages[page]; },
     /** The Print button: the old page flies off and a new one is printed. */
     print() {

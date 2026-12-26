@@ -19,8 +19,8 @@ export const AISLE_END = 11;
 const SHOTS: Shot[] = [
   { t: 0, look: [0, 0.6, 5], dir: [0, 0.05, 1], w: 6.4, h: 6.6, tall: { w: 6.4 } },
   ...T.flatMap((t, i): Shot[] => [
-    { t, look: [0, 0.35, -i * GAP], dir: [-0.02, 0.05, 1], w: 7.4, h: 7, tall: { w: 6.85 } },
-    { t: GO[i], look: [0, 0.35, -i * GAP], dir: [0.02, 0.045, 1], w: 7.2, h: 6.8, tall: { w: 6.75 } },
+    { t, look: [0, 0.35, -i * GAP], dir: [-0.02, 0.05, 1], w: 7.4, h: 7, tall: { w: i === 2 ? 7.3 : 6.85 } },
+    { t: GO[i], look: [0, 0.35, -i * GAP], dir: [0.02, 0.045, 1], w: 7.2, h: 6.8, tall: { w: i === 2 ? 7.2 : 6.75 } },
   ]),
   // out under the wide screen, along the cable
   { t: AISLE_END - 1, look: [0, -1.15, -2 * GAP], dir: [0, 0, 1], w: 2, h: 2.9, tall: { w: 1.5 } },
@@ -122,6 +122,7 @@ export function makeAisle(env: Texture | null): Part {
   scene.add(key);
 
   const path = new CameraPath(SHOTS, -1e9, 46);
+  let quiet = true;
   return {
     scene, camera: path.camera,
     fit(a) { path.fit(a); },
@@ -136,8 +137,11 @@ export function makeAisle(env: Texture | null): Part {
         r.dots.update(time, lit && on);
         r.lights.update(time, lit && on);
       });
-      lcd.update(dt, time, t >= T[2] - 0.25, on);
+      const lit = t >= T[2] - 0.25;
+      lcd.update(dt, time, lit, on);
+      quiet = !lit || lcd.done;
     },
     hot: [], act: {},
+    quiet: () => quiet,
   };
 }

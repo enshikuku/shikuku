@@ -1,4 +1,5 @@
 import { CylinderGeometry, Group, SphereGeometry, Vector3 } from 'three';
+import { once } from '../shared/cue';
 import { makeEyes } from '../shared/eyes';
 import { label } from '../shared/label';
 import { makeLcd } from '../shared/lcd';
@@ -66,12 +67,15 @@ export function makeRouter() {
   bake(g);
 
   let pressed = 0;
+  const beep = once('beep');
   return {
     group: g, button,
+    get done() { return lcd.done; },
     press() { pressed = 1; },
     setPower(on: boolean) { words.draw([on ? STORY.turnOff : STORY.turnOn], COLOR.ink, on ? '#f4f7fd' : COLOR.amber); },
     update(time: number, dt: number, awake: boolean, on: boolean, target: Vector3) {
       eyes.update(dt, awake && on, target);
+      beep(awake && on);
       lcd.update(dt, time, awake && on, on); // without power its screen is simply dark
       leds.update(time, awake && on);
       pressed = Math.max(0, pressed - dt * 4);

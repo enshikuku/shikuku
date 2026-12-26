@@ -1,6 +1,7 @@
 import './style.css';
+import { rush } from './shared/cue';
 import { CALM } from './shared/device';
-import { Trip } from './trip';
+import { PX, Trip } from './trip';
 import { makeUi } from './ui';
 import { END, STOPS, World } from './world';
 
@@ -14,7 +15,7 @@ async function run() {
   const canvas = document.querySelector<HTMLCanvasElement>('#view')!, root = document.documentElement;
   const world = new World(canvas, early.light);
   const ui = makeUi(world);
-  const trip: Trip = new Trip(END, STOPS, world.isReady, () => ui.busy(), ui.cut, () => ui.changed(), () => ui.start());
+  const trip: Trip = new Trip(END, STOPS, world.isReady, ui.cut, () => ui.start());
   ui.attach(trip);
   addEventListener('resize', () => world.resize());
   await world.load('room');
@@ -26,7 +27,7 @@ async function run() {
         basic: (await import('three')).MeshBasicMaterial,
         renderer: world.renderer, world, trip, part: () => world.part, cam: () => world.part.camera, END, STOPS,
         go: (t: number) => {
-          trip.state = 'held'; trip.take(); scrollTo(0, t * 150); trip.t = t;
+          trip.stop(); scrollTo(0, t * PX); trip.t = t;
           const w = world.where(t); // let typing and printing finish at once
           return world.load(w.id).then(() => { world.draw(t, 0, 0, ui.power); for (let i = 0; i < 80; i++) world.part.update({ t: w.t, time: i / 10, dt: 0.1, on: ui.power }); });
         },
@@ -40,7 +41,9 @@ async function run() {
   function frame(now: number) {
     const ms = now - last, dt = Math.min(0.1, ms / 1000);
     last = now;
+    const was = trip.t;
     trip.update(dt);
+    rush(Math.abs(trip.t - was) > dt * 5);
     const d = world.draw(trip.t, now / 1000, dt, ui.power);
     // the picture fades in over the search page, and through a colour between sets
     shown = Math.min(1, shown + dt / 0.6);
@@ -52,8 +55,12 @@ async function run() {
     slow = d ? 0 : slow + dt;
     wait.hidden = slow < 0.4;
     ui.update(d ? d.part : null, w.t, world.part.camera, d ? d.veil : 1);
+    ui.hear(w.id, w.t, d ? d.veil : 1);
     if (trip.t > 45 || trip.state === 'end') ui.loadPhoto();
-    if (shown === 1 && root.classList.contains('flat')) root.classList.remove('flat');
+    if (shown === 1 && root.classList.contains('flat')) {
+      root.classList.remove('flat');
+      setTimeout(ui.loadSound, 300);
+    }
     if (d) world.quality.frame(ms);
   }
   // draw only while the tab can be seen

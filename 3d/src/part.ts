@@ -18,5 +18,7 @@ export type Part = {
   act: Record<string, () => unknown>;
   /** True while a device is still doing what the visitor asked. */
   busy?: () => boolean;
+  /** True when no words are still appearing. */
+  quiet?: () => boolean;
 };
 

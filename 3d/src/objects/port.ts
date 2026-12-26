@@ -42,6 +42,7 @@ export function makePort() {
   let out = 0;
   return {
     group: g,
+    get done() { return out >= lines.length; },
     update(dt: number, awake: boolean, on: boolean, target: Vector3) {
       eyes.update(dt, awake && on, target);
       if (!awake) out = 0;

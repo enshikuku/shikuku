@@ -86,6 +86,8 @@ export const LINKS = {
 
 /* Asked for in the 3D version only. Seen when a keyboard reaches it. */
 export const SKIP = 'Skip to the end';
+export const HINT = 'scroll';
+export const SOUND = { on: 'Turn sound on', off: 'Turn sound off' }; // for screen readers
 
 export const COLOR = {
   ink: '#1d2b45',
