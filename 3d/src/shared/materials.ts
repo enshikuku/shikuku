@@ -18,16 +18,16 @@ export function makeMaterials() {
   floor.map = wood('#94694a', '#573722', 33, 6, [5, 4]);
   return {
     desk, shelf, floor,
-    ink: std('#26375a', 0.42),
+    ink: std('#33466c', 0.46, 0, 1.5),
     inkSoft: std('#1a2640', 0.75),
     steel: std('#ccd5e2', 0.35, 0.55),
     chrome: std('#dfe5ee', 0.2, 0.95, 1.6),
     rubber: std('#20242e', 0.88),
     white: std('#f4f1ea', 0.45),
     cream: std(COLOR.cream, 0.5),
-    coral: std(COLOR.coral, 0.28),
-    teal: std(COLOR.teal, 0.36),
-    brass: std('#e2ae55', 0.3, 0.85, 1.4),
+    coral: std('#ef7061', 0.3),
+    teal: std('#38a99a', 0.42),
+    brass: std('#dcb468', 0.34, 0.75, 1.6),
     trim: std('#fbf3e3', 0.6),
   };
 }

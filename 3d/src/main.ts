@@ -5,6 +5,7 @@ import { Quality } from './shared/quality';
 import { fpsCounter } from './shared/fps';
 import './style.css';
 
+await Promise.all([document.fonts.load('700 40px Bric'), document.fonts.load('40px VT')]);
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!;
 const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.toneMapping = NeutralToneMapping;
@@ -22,11 +23,14 @@ function resize() {
   renderer.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
+  scene1.arrange(camera.aspect);
+  camera.position.set(0, 5.2, camera.aspect < 1 ? 24 : 15.4);
+  camera.lookAt(0, 2.4, 0);
+  renderer.shadowMap.needsUpdate = true;
 }
 resize();
 addEventListener('resize', resize);
-camera.position.set(0, 4.6, 14);
-camera.lookAt(0, 2.2, 0);
+scene1.monitor.draw({ text: 'who is shikuku?', from: 15, to: 15, caret: true, focus: false, hover: false });
 const fps = import.meta.env.DEV ? fpsCounter() : undefined;
 if (import.meta.env.DEV) Object.assign(window, { dev: { camera, renderer, scene: scene1.scene } });
 let last = performance.now();
