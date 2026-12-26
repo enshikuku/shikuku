@@ -1,5 +1,5 @@
-import { Group, MeshStandardMaterial } from 'three';
-import { ground, type Materials } from '../shared/materials';
+import { Group } from 'three';
+import { ground, matte, type Materials } from '../shared/materials';
 import { add, merge, rbox } from '../shared/shapes';
 import { FLOOR, WALL } from './room';
 
@@ -24,7 +24,7 @@ export function makeShelf(m: Materials) {
   const y0 = FLOOR + 0.68;
   for (let i = 0; i < 9; i++) {
     const t = 0.3 + ((i * 37) % 5) * 0.06, bh = 1.9 + ((i * 53) % 7) * 0.09;
-    const mat = new MeshStandardMaterial({ color: colours[i % 7], roughness: 0.75 });
+    const mat = matte(colours[i % 7]);
     const b = add(g, rbox(t, bh, 1.7, 0.05, 2), mat, x + t / 2, y0 + bh / 2, cz + 0.25);
     if (i === 8) { b.rotation.z = 0.2; b.position.x += 0.22; b.position.y -= 0.0; }
     x += t + 0.02;

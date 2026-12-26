@@ -19,6 +19,8 @@ button{cursor:pointer}
 #power{border-radius:10px}
 
 #pill{position:fixed;z-index:3;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:4px;background:#1d2b45;border-radius:99px;padding:5px;box-shadow:0 4px 16px #0005}
+/* painted from the start but unseen, so that showing it does not cause a hiccup */
+#pill[hidden]{display:flex!important;opacity:.001;pointer-events:none}
 #pill button{border:0;border-radius:99px;background:none;color:#fff;padding:8px 18px;font-weight:600;min-height:44px;min-width:72px}
 #pill button:hover{background:#3a507c}
 #pill #play{background:#ffb02e;color:#1d2b45;min-width:104px}
@@ -29,3 +31,8 @@ button{cursor:pointer}
 #toast button{border:0;border-radius:10px;background:#260602;color:#fff;padding:8px 14px;min-height:44px;font-weight:600;white-space:nowrap}
 #veil{position:fixed;inset:0;z-index:1;background:#4b3a2c;opacity:0;pointer-events:none;transition:opacity .22s}
 #veil.on{opacity:1}
+/* while it loads: two blinking eyes */
+#wait{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:14px}
+#wait i{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 50% 50%,#1d2b45 0 11px,#fff 11.5px);animation:blink 1.8s infinite}
+@keyframes blink{0%,86%,100%{transform:none}93%{transform:scaleY(.08)}}
+@media(prefers-reduced-motion:reduce){#wait i{animation:none}}

@@ -1,9 +1,13 @@
 import {
-  BackSide, Color, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, PMREMGenerator, Scene, SphereGeometry,
-  type Object3D, type WebGLRenderer,
+  BackSide, Color, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshStandardMaterial, PlaneGeometry, PMREMGenerator, Scene, SphereGeometry,
+  type Object3D, type Texture, type WebGLRenderer,
 } from 'three';
 import { COLOR } from '../story';
 import { smudge, wood } from './textures';
+
+/** Cheap material for large dull surfaces: walls, floor, books. */
+export const matte = (color: string, map: Texture | null = null) =>
+  new MeshLambertMaterial({ map, color: new Color(color).multiplyScalar(1.12) });
 
 const std = (color: string, roughness: number, metalness = 0, env = 1) =>
   new MeshStandardMaterial({ color, roughness, metalness, envMapIntensity: env });
@@ -12,23 +16,21 @@ const std = (color: string, roughness: number, metalness = 0, env = 1) =>
 export function makeMaterials() {
   const desk = std('#ffffff', 0.5);
   desk.map = wood('#c79a68', '#8a5c33', 7, 1);
-  const shelf = std('#ffffff', 0.6);
-  shelf.map = wood('#b58452', '#7a4f2c', 21, 1);
-  const floor = std('#ffffff', 0.62);
-  floor.map = wood('#94694a', '#573722', 33, 6, [8, 6]);
+  const shelf = matte('#ffffff', wood('#b58452', '#7a4f2c', 21, 1));
+  const floor = matte('#ffffff', wood('#94694a', '#573722', 33, 6, [8, 6]));
   return {
     desk, shelf, floor,
     ink: std('#33466c', 0.46, 0, 1.5),
     inkSoft: std('#1a2640', 0.75),
     steel: std('#ccd5e2', 0.35, 0.55),
     chrome: std('#dfe5ee', 0.2, 0.95, 1.6),
-    rubber: std('#20242e', 0.88),
+    rubber: matte('#20242e'),
     white: std('#f4f1ea', 0.45),
     cream: std(COLOR.cream, 0.5),
     coral: std('#ef7061', 0.3),
     teal: std('#3aa3a6', 0.42),
     brass: std('#dcb468', 0.34, 0.75, 1.6),
-    trim: std('#fbf3e3', 0.6),
+    trim: matte('#fbf3e3'),
   };
 }
 export type Materials = ReturnType<typeof makeMaterials>;

@@ -25,19 +25,19 @@ export class Quality {
     if (ms > 250) return; // came back from another tab
     if (this.quiet > 0) return void (this.quiet -= ms);
     this.samples.push(ms);
-    if (this.samples.length < 50) return;
+    if (this.samples.length < 30) return;
     const sorted = this.samples.sort((a, b) => a - b);
-    const typical = sorted[30];
+    const typical = sorted.slice(0, 27).reduce((a, b) => a + b, 0) / 27; // leaves out single hiccups
     this.samples = [];
-    if (typical < (this.phone ? 27 : 19)) return;
+    if (typical < (this.phone ? 27 : 18.2)) return;
     if (this.scale > 0.62) {
-      this.scale = Math.max(0.6, this.scale * (typical > 30 ? 0.75 : 0.87));
+      this.scale = Math.max(0.6, this.scale * (typical > 28 ? 0.75 : 0.87));
       this.onScale();
     } else if (this.shadowStep < 2) {
       const l = this.shadowLights()[this.shadowStep++];
       if (l) l.castShadow = false;
       this.renderer.shadowMap.needsUpdate = true;
     }
-    this.quiet = 700;
+    this.quiet = 350;
   }
 }

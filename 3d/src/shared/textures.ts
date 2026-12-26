@@ -13,11 +13,13 @@ export function random(seed: number) {
 
 export type Draw = (c: CanvasRenderingContext2D, w: number, h: number) => void;
 
-export function paint(w: number, h: number, draw: Draw, repeat?: [number, number]) {
+/** `live` pictures are redrawn often, so they stay in normal memory, where
+    sending them to the graphics chip is quick. */
+export function paint(w: number, h: number, draw: Draw, repeat?: [number, number], live = false) {
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
-  draw(canvas.getContext('2d')!, w, h);
+  draw(canvas.getContext('2d', { willReadFrequently: live })!, w, h);
   const t = new CanvasTexture(canvas);
   t.colorSpace = SRGBColorSpace;
   t.anisotropy = 8;
@@ -113,6 +115,23 @@ export const glow = (color: string) =>
     c.fillStyle = g;
     c.fillRect(0, 0, 128, 128);
   });
+
+/** How the lamp's warm light fades over the walls. */
+export const lampGlow = () => {
+  const t = paint(256, 256, (c) => {
+    c.fillStyle = '#000';
+    c.fillRect(0, 0, 256, 256);
+    const g = c.createRadialGradient(128, 128, 0, 128, 128, 128);
+    for (let i = 0; i <= 16; i++) {
+      const d = (i / 16) * 22, k = 1 / (1 + (d / 6.5) ** 2) * (1 - (i / 16) ** 3);
+      g.addColorStop(i / 16, `rgb(${255 * k ** 0.4545},${212 * k ** 0.4545},${160 * k ** 0.4545})`);
+    }
+    c.fillStyle = g;
+    c.fillRect(0, 0, 256, 256);
+  });
+  t.channel = 1;
+  return t;
+};
 
 export const dusk = () =>
   paint(64, 256, (c, w, h) => {

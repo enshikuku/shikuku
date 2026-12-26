@@ -29,7 +29,10 @@ export function makeUi(scene: ReturnType<typeof makeScene1>, calm: boolean) {
   let on = true, trip!: Trip, selfTyping = true, hover = false, blink = true;
 
   /* ---- the search page on the monitor ---- */
-  function redraw() {
+  let stale = true;
+  const redraw = () => { stale = true; }; // drawn once, with the next frame
+  function drawScreen() {
+    stale = false;
     const focus = document.activeElement === q;
     const from = q.selectionStart ?? q.value.length, to = q.selectionEnd ?? q.value.length;
     scene.monitor.draw({
@@ -124,7 +127,7 @@ export function makeUi(scene: ReturnType<typeof makeScene1>, calm: boolean) {
   });
   function changed() {
     const s = trip.state, inPill = pill.contains(document.activeElement), atEnd = document.activeElement === again;
-    pill.hidden = s === 'start' || s === 'end';
+    pill.inert = pill.hidden = s === 'start' || s === 'end';
     again.hidden = s !== 'end';
     play.textContent = s === 'playing' ? STORY.pause : STORY.goOn;
     if (inPill && s === 'end') again.focus({ preventScroll: true });
@@ -160,8 +163,12 @@ export function makeUi(scene: ReturnType<typeof makeScene1>, calm: boolean) {
       veil.classList.add('on');
       setTimeout(() => { change(); requestAnimationFrame(() => requestAnimationFrame(() => veil.classList.remove('on'))); }, 230);
     },
-    reveal() { veil.classList.remove('on'); },
+    reveal() {
+      veil.classList.remove('on');
+      setTimeout(() => $('wait').remove(), 400);
+    },
     update(t: number, camera: Camera) {
+      if (stale) drawScreen();
       const asking = t < 0.3;
       if (form.hidden === asking) form.hidden = !asking;
       if (asking) {

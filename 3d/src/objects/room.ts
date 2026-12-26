@@ -1,9 +1,9 @@
 import {
-  Color, DirectionalLight, Group, HemisphereLight, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, PointLight,
+  BufferAttribute, Color, DirectionalLight, Group, HemisphereLight, MeshBasicMaterial, PlaneGeometry,
 } from 'three';
-import type { Materials } from '../shared/materials';
+import { matte, type Materials } from '../shared/materials';
 import { add, merge, rbox } from '../shared/shapes';
-import { dusk, wallpaper } from '../shared/textures';
+import { dusk, lampGlow, wallpaper } from '../shared/textures';
 
 /* One unit is about 10 cm. The desk top is y = 0. */
 export const FLOOR = -7.4;
@@ -12,13 +12,30 @@ const LEFT = -15;
 
 export function makeRoom(m: Materials, shadowSize: number) {
   const g = new Group();
-  const wall = (w: number) =>
-    new MeshStandardMaterial({ map: wallpaper([w / 3.6, 5]), roughness: 0.9, envMapIntensity: 0.5 });
+  /* The lamp's glow on the walls never moves, so it is a small baked picture
+     instead of one more light that every pixel would have to work out. */
+  const warm = lampGlow();
+  const wall = (w: number) => {
+    const mat = matte('#ffffff', wallpaper([w / 3.6, 5]));
+    mat.lightMap = warm;
+    mat.lightMapIntensity = 2.6;
+    return mat;
+  };
+  /** Lays the glow picture over a wall: centre and size in wall units. */
+  const lit = (geo: PlaneGeometry, cx: number, cy: number, size: number) => {
+    const p = geo.getAttribute('position'), uv = new Float32Array(p.count * 2);
+    for (let i = 0; i < p.count; i++) uv.set([(p.getX(i) - cx) / size + 0.5, (p.getY(i) - cy) / size + 0.5], i * 2);
+    return geo.setAttribute('uv1', new BufferAttribute(uv, 2));
+  };
   const H = 26;
-  add(g, new PlaneGeometry(65, H), wall(65), LEFT + 32.5, FLOOR + H / 2, WALL, false);
-  add(g, new PlaneGeometry(60, H), wall(60), LEFT, FLOOR + H / 2, WALL + 30, false).rotation.y = Math.PI / 2;
+  const up = 4.4 - (FLOOR + H / 2); // lamp height, from the middle of the wall
+  add(g, lit(new PlaneGeometry(65, H), -4.6 - (LEFT + 32.5), up, 44), wall(65), LEFT + 32.5, FLOOR + H / 2, WALL, false);
+  add(g, lit(new PlaneGeometry(60, H), WALL + 30 - 0.6, up, 50), wall(60), LEFT, FLOOR + H / 2, WALL + 30, false).rotation.y = Math.PI / 2;
   const floor = add(g, new PlaneGeometry(65, 60), m.floor, LEFT + 32.5, FLOOR, WALL + 30, false);
   floor.rotation.x = -Math.PI / 2;
+
+  // drawn after everything in front of it, so hidden parts of it cost nothing
+  for (const o of g.children) o.renderOrder = 1;
 
   // skirting board
   add(g, rbox(65, 1, 0.22, 0.09, 2), m.trim, LEFT + 32.5, FLOOR + 0.5, WALL + 0.11);
@@ -37,7 +54,7 @@ export function makeRoom(m: Materials, shadowSize: number) {
   g.add(win);
 
   // light: dim evening air, dusk from the window side, and the lamp's glow off the walls
-  g.add(new HemisphereLight('#b9c3e6', '#6b4a36', 0.8));
+  g.add(new HemisphereLight('#c9c8dc', '#7d5439', 0.98));
   const dusky = new DirectionalLight('#aebfee', 0.75);
   dusky.position.set(-6, 17, 16);
   dusky.target.position.set(6, -2, -4);
@@ -49,8 +66,5 @@ export function makeRoom(m: Materials, shadowSize: number) {
   dusky.shadow.normalBias = 0.04;
   dusky.shadow.radius = 5;
   g.add(dusky, dusky.target);
-  const bounce = new PointLight('#ffc182', 30, 40, 1.45);
-  bounce.position.set(-4.6, 4.6, 0.6);
-  g.add(bounce);
   return { group: g, dusky };
 }

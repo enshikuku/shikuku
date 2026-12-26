@@ -87,37 +87,49 @@ export function makeRouter(m: Materials, calm: boolean) {
 
   // the green display
   add(g, rbox(2.86, 1.24, 0.1, 0.045, 3), m.rubber, 0.72, 0.16, front, false);
-  let ctx!: CanvasRenderingContext2D;
-  const CW = 1024, CH = 424;
-  const lcd: CanvasTexture = paint(CW, CH, (c) => { ctx = c; });
+  // The whole line is painted once. The shader then uncovers it letter by
+  // letter, so typing costs nothing.
   const lines = rows(STORY.routerLine, 13);
-  let shown = -1;
-  function drawLcd(n: number, lit: boolean, cursor: boolean) {
-    const c = ctx;
-    c.fillStyle = lit ? '#0a2419' : '#07100c';
+  const CW = 768, CH = 318, SIZE = 105, LEFT = 40, ROW = 93;
+  let cell = 0;
+  const lcd = paint(CW, CH, (c) => {
+    c.fillStyle = '#000';
     c.fillRect(0, 0, CW, CH);
-    if (lit) {
-      c.font = '140px VT,Consolas,monospace';
-      c.textBaseline = 'middle';
-      c.fillStyle = COLOR.led;
-      c.shadowColor = '#4dff97';
-      c.shadowBlur = 12;
-      let left = n;
-      lines.forEach((l, i) => {
-        const part = l.slice(0, Math.max(0, left));
-        const y = CH / 2 + (i - (lines.length - 1) / 2) * 124;
-        c.fillText(part, 52, y);
-        if (cursor && left >= 0 && left <= l.length) c.fillRect(58 + c.measureText(part).width, y - 46, 40, 88);
-        left -= l.length + 1;
-      });
-      c.shadowBlur = 0;
-    }
-    c.fillStyle = 'rgba(0,0,0,.16)';
-    for (let y = 0; y < CH; y += 6) c.fillRect(0, y, CW, 2);
-    lcd.needsUpdate = true;
-  }
-  drawLcd(0, false, false);
-  add(g, new PlaneGeometry(2.66, 1.1), new MeshStandardMaterial({ color: '#000000', roughness: 0.25, emissive: '#ffffff', emissiveMap: lcd }), 0.72, 0.16, front + 0.052, false, false);
+    c.font = `${SIZE}px VT,Consolas,monospace`;
+    c.textBaseline = 'middle';
+    c.fillStyle = COLOR.led;
+    c.shadowColor = '#4dff97';
+    c.shadowBlur = 9;
+    cell = c.measureText('M').width; // every letter has the same width
+    lines.forEach((l, i) => c.fillText(l, LEFT, CH / 2 + (i - (lines.length - 1) / 2) * ROW));
+  });
+  const starts = lines.map((_, i) => lines.slice(0, i).reduce((n, l) => n + l.length + 1, 0));
+  const u = {
+    shown: { value: 0 }, lit: { value: 0 }, cursor: { value: 0 },
+    starts: { value: starts }, lengths: { value: lines.map((l) => l.length) }, led: { value: new Color(COLOR.led) },
+  };
+  const glass = new MeshStandardMaterial({ color: '#000000', roughness: 0.25, emissive: '#ffffff', emissiveMap: lcd });
+  glass.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, u);
+    const n = lines.length, top = CH / 2 - (n / 2) * ROW;
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+        uniform float shown, lit, cursor; uniform float starts[${n}], lengths[${n}]; uniform vec3 led;`)
+      .replace('#include <emissivemap_fragment>', `
+        vec2 px = vec2(vEmissiveMapUv.x, 1. - vEmissiveMapUv.y) * vec2(${CW}., ${CH}.);
+        float col = (px.x - ${LEFT}.) / ${cell.toFixed(3)};
+        int row = int(clamp(floor((px.y - ${top.toFixed(1)}) / ${ROW}.), 0., ${n - 1}.));
+        float here = shown - starts[row];
+        vec3 ink = texture2D(emissiveMap, vEmissiveMapUv).rgb * step(col, here);
+        float inRow = fract((px.y - ${top.toFixed(1)}) / ${ROW}.);
+        float block = step(here + .08, col) * step(col, here + .88) * step(.14, inRow) * step(inRow, .86)
+          * step(0., here) * step(here, lengths[row]) * step(px.y, ${(top + n * ROW).toFixed(1)});
+        ink += led * block * cursor;
+        ink += vec3(.003, .018, .009);
+        ink *= .86 + .14 * step(.4, fract(px.y / 6.));
+        totalEmissiveRadiance = mix(vec3(.0015, .003, .002), ink, lit);`);
+  };
+  add(g, new PlaneGeometry(2.66, 1.1), glass, 0.72, 0.16, front + 0.052, false, false);
 
   // the row of lights
   const N = 6, tint = new Color(), dim = new Color('#24324a');
@@ -142,11 +154,9 @@ export function makeRouter(m: Materials, calm: boolean) {
       const alive = awake && power;
       eyes.update(dt, alive, target);
       typed = alive ? (calm ? total : Math.min(total, typed + dt / 0.045)) : awake ? typed : 0;
-      const wait = typed > 0 || time % 0.9 < 0.5;
-      const cursor = alive && (typed < total || (!calm && time % 1 < 0.5)) && wait;
-      const n = alive ? Math.floor(typed) : 0;
-      const state = alive ? n * 2 + (cursor ? 1 : 0) : -2;
-      if (state !== shown) { drawLcd(n, alive, cursor); shown = state; }
+      u.shown.value = Math.floor(typed);
+      u.lit.value = alive ? 1 : 0;
+      u.cursor.value = typed < total || (!calm && time % 1 < 0.5) ? 1 : 0;
       if (time > blinkAt || !alive) {
         blinkAt = time + 0.13;
         for (let i = 0; i < N; i++) {

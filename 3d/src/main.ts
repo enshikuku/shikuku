@@ -5,7 +5,6 @@ import { reflections } from './shared/materials';
 import { Quality } from './shared/quality';
 import { Trip } from './trip';
 import { makeUi } from './ui';
-import './style.css';
 
 /** The 2D page tells the same story without 3D. */
 const openLight = () => location.replace(new URL('../index.html', location.href));
@@ -15,7 +14,7 @@ async function run() {
   await Promise.all(['700 40px Bric', '800 40px Bric', '40px VT'].map((f) => document.fonts.load(f)));
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const canvas = document.querySelector<HTMLCanvasElement>('#view')!;
-  const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const renderer = new WebGLRenderer({ canvas, antialias: !(import.meta.env.DEV && location.search === '?noaa'), powerPreference: 'high-performance' });
   renderer.toneMapping = NeutralToneMapping;
   renderer.toneMappingExposure = 1.06;
   renderer.shadowMap.enabled = true;
@@ -55,6 +54,11 @@ async function run() {
   });
   path.at(0);
   await renderer.compileAsync(scene, camera);
+  const culled: Mesh[] = [];
+  scene.traverse((o) => { if (o instanceof Mesh && o.frustumCulled) culled.push(o); });
+  for (const o of culled) o.frustumCulled = false;
+  renderer.render(scene, camera);
+  for (const o of culled) o.frustumCulled = true;
 
   let fps: ((ms: number, info: string) => void) | undefined;
   if (import.meta.env.DEV) {

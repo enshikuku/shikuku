@@ -8,6 +8,7 @@ import { COLOR, STORY } from '../story';
 
 export const SCREEN = { w: 6, h: 3.75, y: 3.35, z: -0.55 };
 const PX = 1152, PY = 720;
+const SHARP = 0.8; // real size of the picture
 /** Where things sit on the screen picture, in its pixels. The real HTML input
     and button are laid over the same boxes. */
 export const BOX = { x: 156, y: 236, w: 840, h: 124 };
@@ -39,7 +40,7 @@ export function makeMonitor(m: Materials) {
 
   // the lit picture
   let ctx!: CanvasRenderingContext2D;
-  const map: CanvasTexture = paint(PX, PY, (c) => { ctx = c; });
+  const map: CanvasTexture = paint(PX * SHARP, PY * SHARP, (c) => { ctx = c; c.scale(SHARP, SHARP); }, undefined, true);
   const glass = new Mesh(new PlaneGeometry(w, h), new MeshBasicMaterial({ map, color: new Color(0.94, 0.95, 0.98), toneMapped: false }));
   glass.position.set(0, y, z - 0.022);
   g.add(glass);

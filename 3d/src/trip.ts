@@ -49,6 +49,7 @@ export class Trip {
   pause() { if (this.state === 'playing') this.go('paused'); }
   /** Cuts straight to a moment, with a short fade. */
   jump(t: number) {
+    t = Math.min(this.end, Math.max(0, t));
     this.jumping = true;
     this.go(t >= this.end ? 'end' : t <= 0 ? 'start' : 'paused');
     this.cut(() => { this.t = t; this.sync(); this.jumping = false; });

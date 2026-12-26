@@ -68,20 +68,21 @@ export function makeKeyboard(m: Materials) {
     }
     return geo;
   });
-  const counts = caps.map((c) => (c.index ? c.index.count : c.getAttribute('position').count));
-  const geo = merge(...caps);
-  const pos = geo.getAttribute('position') as BufferAttribute;
-  const rest = (pos.array as Float32Array).slice();
-  const mesh = new Mesh(geo, new MeshStandardMaterial({ map, roughness: 0.5 }));
+  // Each corner knows its key, and the shader moves it down. A key press is
+  // then one number, not a new shape to send to the graphics chip.
+  caps.forEach((c, i) => c.setAttribute('key', new BufferAttribute(new Float32Array(c.getAttribute('position').count).fill(i), 1)));
+  const down = { value: new Float32Array(KEYS.length) };
+  const mat = new MeshStandardMaterial({ map, roughness: 0.5 });
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.down = down;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>\nattribute float key; uniform float down[${KEYS.length}];`)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y -= down[int(key + .5)] * .1;');
+  };
+  const mesh = new Mesh(merge(...caps), mat);
   mesh.castShadow = mesh.receiveShadow = true;
   base.add(mesh);
-
-  let start = 0;
-  const parts = KEYS.map((k, i) => {
-    const s = start;
-    start += counts[i];
-    return { id: k.id, start: s, count: counts[i], hold: 0, down: 0 };
-  });
+  const parts = KEYS.map((k) => ({ id: k.id, hold: 0, down: 0 }));
 
   function press(char: string, hold = 0.09) {
     const shifted = char in SHIFTED || (char.length === 1 && char !== char.toLowerCase());
@@ -89,16 +90,12 @@ export function makeKeyboard(m: Materials) {
     for (const p of parts) if (p.id === id || (shifted && p.id === 'Shift')) p.hold = hold;
   }
   function update(dt: number) {
-    for (const p of parts) {
+    parts.forEach((p, i) => {
       const goal = p.hold > 0 ? 1 : 0;
       p.hold -= dt;
-      if (p.down === goal) continue;
       p.down += (goal - p.down) * Math.min(1, dt * (goal ? 45 : 18));
-      if (Math.abs(p.down - goal) < 0.02) p.down = goal;
-      for (let i = p.start; i < p.start + p.count; i++) pos.setY(i, rest[i * 3 + 1] - p.down * 0.1);
-      pos.addUpdateRange(p.start * 3, p.count * 3);
-      pos.needsUpdate = true;
-    }
+      down.value[i] = p.down;
+    });
   }
   return { group: g, press, update };
 }
